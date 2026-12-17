@@ -334,16 +334,9 @@ public final class CloudSpeechExecutor {
             log.debug(CloudSynthTrace.retry("truncated", attempt, MAX_SPEECH_ATTEMPTS, elapsedMs));
             continue;
           }
-          support.logFailure(
-              "truncated",
-              attempt,
-              elapsedMs,
-              prepared.inputLen,
-              response.code(),
-              response.message(),
-              contentType,
-              generationId,
-              bytes);
+          log.debug(
+              "[TTS cloud] buffered line played but not cached (incomplete tail) generation={}",
+              generationId);
           return decoded.pcm.uncacheable();
         }
         if (config.debugMode()) {

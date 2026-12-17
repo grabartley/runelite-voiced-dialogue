@@ -728,6 +728,58 @@ public class DialogueAudioServiceTest {
   }
 
   @Test
+  public void aLineAwaitingItsOwnUncacheablePrefetchStillPlaysIt() throws Exception {
+    CountDownLatch entered = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    Pcm doubtful = new Pcm(new float[] {0.3f, -0.3f}, 24_000).uncacheable();
+    SynthesisBackend prefetching =
+        new TestBackend() {
+          @Override
+          public Pcm synthesize(SynthesisRequest request) {
+            entered.countDown();
+            try {
+              release.await();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            return doubtful;
+          }
+        };
+    FakeOutput output = new FakeOutput();
+    TieredSynthesisCache cache = new TieredSynthesisCache(8, null);
+    DialogueAudioService svc =
+        new DialogueAudioService(
+            provider(prefetching),
+            output,
+            FakeOutput::new,
+            cache,
+            Runnable::run,
+            Runnable::run,
+            Runnable::run,
+            Runnable::run,
+            Runnable::run,
+            () -> 100);
+    SynthesisRequest request = req("Echo", NpcRace.HUMAN, NpcGender.MALE);
+    CacheKey key = new CacheKey("cloud-openrouter", "npc:HUMAN:MALE", Emotion.NEUTRAL, "Echo");
+
+    Thread prefetch = new Thread(() -> svc.prefetch(request));
+    prefetch.start();
+    assertTrue("the prefetch reached the backend", entered.await(2, TimeUnit.SECONDS));
+    Thread spoken = new Thread(() -> svc.runStreaming(0, prefetching, request, key));
+    spoken.start();
+    while (spoken.getState() != Thread.State.WAITING) {
+      Thread.onSpinWait();
+    }
+    release.countDown();
+    prefetch.join(2_000);
+    spoken.join(2_000);
+
+    assertEquals("the waiting line played the prefetched clip", 1, output.streamCalls);
+    assertTrue("rather than silence", output.lastSamples.length > 0);
+    assertTrue("and the clip was not cached", cache.lookup(key) == null);
+  }
+
+  @Test
   public void aBlockedLineDoesNotStallTheNextLineOnTheSynthesisPool() throws Exception {
     CountDownLatch blockerEntered = new CountDownLatch(1);
     CountDownLatch releaseBlocker = new CountDownLatch(1);

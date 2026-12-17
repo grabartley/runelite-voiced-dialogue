@@ -1,57 +1,24 @@
 package com.grahambartley.runelite.voiced.dialogue.audio;
 
+import static com.grahambartley.runelite.voiced.dialogue.audio.TestPcm.decibels;
+import static com.grahambartley.runelite.voiced.dialogue.audio.TestPcm.fadeOut;
+import static com.grahambartley.runelite.voiced.dialogue.audio.TestPcm.ms;
+import static com.grahambartley.runelite.voiced.dialogue.audio.TestPcm.speech;
+import static com.grahambartley.runelite.voiced.dialogue.audio.TestPcm.withSilence;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import java.util.Arrays;
+import java.util.Random;
 import org.junit.Test;
 
 public class PcmCompletenessTest {
-
-  private static final int RATE = 24_000;
-
-  private static final double VOICE_HZ = 140.0;
-
-  private static final double SYLLABLE_HZ = 4.0;
 
   private static final float SPOKEN_PEAK = 0.5f;
 
   private static final float WHISPERED_PEAK = 0.03f;
 
-  private static int ms(int millis) {
-    return millis * RATE / 1000;
-  }
-
-  private static float[] speech(int length, float peak) {
-    float[] s = new float[length];
-    for (int i = 0; i < length; i++) {
-      double t = i / (double) RATE;
-      double syllable = 0.6 + 0.4 * Math.abs(Math.sin(Math.PI * SYLLABLE_HZ * t));
-      s[i] = (float) (peak * syllable * Math.sin(2 * Math.PI * VOICE_HZ * t));
-    }
-    return s;
-  }
-
-  private static float[] fadeOut(float[] s, int fadeLength, double endGain) {
-    float[] faded = Arrays.copyOf(s, s.length);
-    int start = s.length - fadeLength;
-    for (int i = start; i < s.length; i++) {
-      double progress = (i - start + 1) / (double) fadeLength;
-      faded[i] *= (float) Math.pow(endGain, progress);
-    }
-    return faded;
-  }
-
-  private static float[] withSilence(float[] s, int silence) {
-    return Arrays.copyOf(s, s.length + silence);
-  }
-
   private static Pcm pcm(float[] s) {
-    return new Pcm(s, RATE);
-  }
-
-  private static double decibels(double db) {
-    return Math.pow(10.0, db / 20.0);
+    return new Pcm(s, TestPcm.RATE);
   }
 
   @Test
@@ -117,6 +84,20 @@ public class PcmCompletenessTest {
       s[i] = i % 2 == 0 ? level : -level;
     }
     return s;
+  }
+
+  @Test
+  public void aShortLineFollowedByLongQuietNoiseIsComplete() {
+    float[] line =
+        withSilence(fadeOut(speech(ms(150), SPOKEN_PEAK), ms(60), decibels(-60)), ms(700));
+    Random noise = new Random(404);
+    for (int i = ms(150); i < line.length; i++) {
+      line[i] = (float) (noise.nextGaussian() * 1e-4);
+    }
+
+    assertFalse(
+        "the speech level comes from the voiced frames, not the silence that outnumbers them",
+        PcmCompleteness.isTruncated(pcm(line)));
   }
 
   @Test

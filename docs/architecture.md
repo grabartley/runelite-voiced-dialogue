@@ -597,7 +597,9 @@ replayed for good. Three signals mark a clip as doubtful:
   streamed call must end with `finishReason` `STOP`. OpenRouter reports no finish reason for speech.
 - **A stream ended on half a sample** (an odd byte count).
 - **The very end is loud.** `PcmCompleteness` takes the clip's speech level as the 80th percentile of
-  its loudness in 20 ms steps, and the ending level as the loudness of its last 3 ms. If the ending is
+  its loudness in 20 ms steps, counting only steps within 40 dB of the loudest, so a short word
+  followed by long, faintly noisy silence is still measured by the word. The ending level is the
+  loudness of the last 3 ms. If the ending is
   louder than 25 dB below the speech level, the clip is judged cut off. A cut usually lands in the
   middle of a sound, while a complete line has faded out, even when little or no silence follows.
   Clips under 500 ms are not judged.
@@ -607,7 +609,7 @@ ends complete clips with as little as 5 ms of silence while Vertex leaves hundre
 The limit was chosen on 223 fresh clips, transcribed to confirm each was complete, from both
 OpenRouter hosts and a Google AI Studio key, at 60%, 100% and 175% **Speaking Pace**, across men,
 women, children, shouting and whispering. It rejected none of them, nor any of 298 earlier clips,
-and caught 71% of clips cut at random points between 30% and 92% of their length. Pace changed
+and caught 70.7% of clips cut at random points between 30% and 92% of their length. Pace changed
 neither figure, so the limit does not scale with pace. No rule that reads only the ending can catch
 a cut that lands in a pause between words.
 

@@ -614,14 +614,31 @@ public class OpenRouterTtsBackendTest {
   }
 
   @Test
-  public void undecodableBodyReturnsNull() {
+  public void undecodableBodyReturnsNullButCountsTheBilledAttempt() {
     server.enqueue(
         new MockResponse()
             .setResponseCode(HTTP_OK)
             .setBody(new Buffer().write(new byte[] {1, 2, 3})));
 
     assertNull(
-        "undecodable audio fails the line gracefully", backend(keyedConfig()).synthesize(req()));
+        "undecodable audio fails the line gracefully",
+        costedBackend(keyedConfig()).synthesize(req()));
+    assertEquals("the provider billed the audio it sent", 1, spend.snapshot().get(0).voicedLines());
+  }
+
+  @Test
+  public void aLineThatFadesOutIntoThirtyMillisecondsOfSilenceIsCachedAfterOneRequest() {
+    float[] line =
+        TestPcm.withSilence(
+            TestPcm.fadeOut(
+                TestPcm.speech(TestPcm.ms(2_000), 0.5f), TestPcm.ms(150), TestPcm.decibels(-60)),
+            TestPcm.ms(30));
+    enqueuePcm(server, TestPcm.toShorts(line));
+
+    Pcm result = backend(keyedConfig()).synthesize(req());
+
+    assertTrue("a complete fade-out is saved", result.isCacheable());
+    assertEquals("with no retry", 1, server.getRequestCount());
   }
 
   @Test

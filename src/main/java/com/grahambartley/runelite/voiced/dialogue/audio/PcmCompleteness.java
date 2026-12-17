@@ -10,12 +10,14 @@ public final class PcmCompleteness {
 
   private static final double SPEECH_LEVEL_PERCENTILE = 0.8;
 
+  private static final double VOICED_FRAME_DB_BELOW_LOUDEST = -40.0;
+
   private static final int ENDING_MS = 3;
 
   private static final double MAX_ENDING_DB_BELOW_SPEECH = -25.0;
 
   private static final double MAX_ENDING_TO_SPEECH_RATIO =
-      Math.pow(10.0, MAX_ENDING_DB_BELOW_SPEECH / 20.0);
+      decibelsToRatio(MAX_ENDING_DB_BELOW_SPEECH);
 
   private PcmCompleteness() {}
 
@@ -38,11 +40,17 @@ public final class PcmCompleteness {
   }
 
   private static double speechLevel(float[] samples, int frame) {
-    double[] levels = new double[samples.length / frame];
-    for (int i = 0; i < levels.length; i++) {
-      levels[i] = rms(samples, i * frame, frame);
+    double[] frames = new double[samples.length / frame];
+    for (int i = 0; i < frames.length; i++) {
+      frames[i] = rms(samples, i * frame, frame);
     }
-    Arrays.sort(levels);
+    Arrays.sort(frames);
+    double voicedFloor = frames[frames.length - 1] * decibelsToRatio(VOICED_FRAME_DB_BELOW_LOUDEST);
+    int firstVoiced = 0;
+    while (frames[firstVoiced] < voicedFloor) {
+      firstVoiced++;
+    }
+    double[] levels = Arrays.copyOfRange(frames, firstVoiced, frames.length);
     double position = SPEECH_LEVEL_PERCENTILE * (levels.length - 1);
     int below = (int) position;
     int above = Math.min(below + 1, levels.length - 1);
@@ -55,6 +63,10 @@ public final class PcmCompleteness {
       sum += samples[i] * samples[i];
     }
     return Math.sqrt(sum / length);
+  }
+
+  private static double decibelsToRatio(double decibels) {
+    return Math.pow(10.0, decibels / 20.0);
   }
 
   private static int msToSamples(int ms, int rate) {
