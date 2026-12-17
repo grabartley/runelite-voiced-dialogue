@@ -58,26 +58,7 @@ public class OpenRouterProviderTest {
   }
 
   @Test
-  public void speechMetadataMergesIntoTheThroughputProviderBlock() {
-    JsonObject metadata = new JsonObject();
-    metadata.addProperty("style", "Calm.");
-    JsonObject body = new JsonObject();
-    OpenRouterProvider.apply(body, metadata);
-
-    JsonObject provider = body.getAsJsonObject("provider");
-    assertEquals("throughput", provider.get("sort").getAsString());
-    assertEquals(
-        "Calm.",
-        provider
-            .getAsJsonObject("options")
-            .getAsJsonObject("google-ai-studio")
-            .getAsJsonObject("speech_metadata")
-            .get("style")
-            .getAsString());
-  }
-
-  @Test
-  public void profileAndEmotionTravelInProviderOptionsNotInTheInput() throws Exception {
+  public void profileAndEmotionTravelInInstructionsSoEveryHostReceivesThem() throws Exception {
     enqueuePcm(server, (short) 1);
 
     backend(keyedConfig())
@@ -93,10 +74,9 @@ public class OpenRouterProviderTest {
     JsonObject body = sentBody(server);
     assertEquals("You no take candle!", body.get("input").getAsString());
     assertEquals(TestFixtures.TROLL_STYLE + " Sounding angry.", style(body));
-    assertEquals(
-        "the speech options merge into the throughput routing block",
-        "throughput",
-        body.getAsJsonObject("provider").get("sort").getAsString());
+    assertFalse(
+        "options are keyed to one host, so a style there is lost on any other",
+        body.getAsJsonObject("provider").has("options"));
   }
 
   @Test

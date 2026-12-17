@@ -268,8 +268,9 @@ public final class OpenRouterTtsBackend implements SynthesisBackend {
       payload.addProperty("model", model.modelId());
       payload.addProperty("input", line.input);
       payload.addProperty("voice", line.voice);
+      payload.addProperty("instructions", line.style);
       payload.addProperty("response_format", model.responseFormat());
-      OpenRouterProvider.apply(payload, model.speechMetadata(line.style));
+      OpenRouterProvider.apply(payload);
 
       Request httpRequest =
           OpenRouterProvider.attributedRequest(endpoint, line.apiKey)

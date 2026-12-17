@@ -112,12 +112,7 @@ final class OpenRouterRequests {
   }
 
   static String style(JsonObject body) {
-    return body.getAsJsonObject("provider")
-        .getAsJsonObject("options")
-        .getAsJsonObject("google-ai-studio")
-        .getAsJsonObject("speech_metadata")
-        .get("style")
-        .getAsString();
+    return body.get("instructions").getAsString();
   }
 
   static short[] truncatedAudio() {
