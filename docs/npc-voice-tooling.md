@@ -295,9 +295,9 @@ push toward it, so repetition works as emphasis. The wording is tuned by ear. By
 version that says each fact once sounds generic: trolls lose depth, characters flatten toward the
 same plain person, and misgendered and modern-sounding voices return.
 
-The cost is small. Google AI Studio does not bill the style. Google Vertex, the other host OpenRouter
-uses, bills it as text input: about $0.0001 a line for a long style against about $0.001 for the
-audio. The README latency figures already include full styles.
+The cost is small. Google AI Studio does not bill the style. Google Vertex, the backup host on
+OpenRouter, bills it as text input: about $0.0001 a line for a long style against about $0.001 for
+the audio. The README latency figures already include full styles.
 
 So a profile edit follows these rules:
 

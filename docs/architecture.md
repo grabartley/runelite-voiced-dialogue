@@ -357,13 +357,13 @@ needs an OpenRouter API key; until one is set it logs a one-time notice and its 
 Gemini 3.8 Flash TTS carries a voice catalog rich enough to map every race and gender and full
 emotion support, and leads its Flash-Lite sibling on regional accents, which is what the plugin is
 about ([#332](https://github.com/grabartley/runelite-voiced-dialogue/issues/332)). OpenRouter serves
-it from two hosts, Google AI Studio and Google Vertex, and either can take a request. The body
-requests `response_format: "pcm"`, a headerless 16-bit LE mono stream at 24 kHz decoded to the
-pipeline's native rate (OpenRouter offers only `pcm` and `wav` for it). The style string rides in
-the top-level `instructions` field, which OpenRouter passes on as `speech_metadata.style` to
-whichever host it picks. Anything under `provider.options` reaches only the one host it names, so
-the style never goes there. The body carries no `speed` or `language_code` field, so the model
-receives exactly what Google AI Studio sends it directly.
+it from two hosts, and the request's `provider.order` asks for Google AI Studio first, then Google
+Vertex. The body requests `response_format: "pcm"`, a headerless 16-bit LE mono stream at 24 kHz
+decoded to the pipeline's native rate (OpenRouter offers only `pcm` and `wav` for it). The style
+string rides in the top-level `instructions` field, which OpenRouter passes on as
+`speech_metadata.style` to whichever host takes the line. Anything under `provider.options` reaches
+only the one host it names, so the style never goes there. The body carries no `speed` or
+`language_code` field, so the model receives exactly what Google AI Studio sends it directly.
 
 Dialogue text leaves your machine and is sent to OpenRouter. A missing key, an API error, or a network
 problem fails that line gracefully (it is left unvoiced) and surfaces a one-time notice.
@@ -506,8 +506,12 @@ Because synthesis is billed per character, several guards keep cost bounded and 
 - **Timeout retry.** A read/call timeout (a slow generation or a transient network blip) is retried
   once after a short exponential backoff with jitter, rather than dropping the line on the first
   failure. A connect-phase failure (host unreachable) and any non-2xx fail the line without a retry.
-- **Fastest-provider routing.** Every request carries a `provider` block with `sort: "throughput"`
-  (the `:nitro` equivalent), so OpenRouter routes to the lowest-latency provider for the model.
+- **Speech host order.** OpenRouter voices every line on Google AI Studio and uses Google Vertex only
+  when AI Studio cannot take it. Both follow the style, but by ear and by measured pitch Vertex
+  flattens voices the style pushes higher, so a young boy sounds like an adult there. Fallbacks stay
+  on, so an AI Studio outage costs some character rather than the line.
+- **Fastest-provider translation.** The translation request carries `sort: "throughput"` (the
+  `:nitro` equivalent), so OpenRouter routes it to the fastest host for the model.
 - **Style outside the spoken text.** The profile and emotion reach Google as
   `speech_metadata.style`, so they are never read aloud. Google AI Studio does not count them in
   `promptTokenCount` (the same line reports the same count with no style and with a long one), so a
