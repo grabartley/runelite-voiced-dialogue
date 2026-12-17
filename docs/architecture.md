@@ -37,19 +37,19 @@ sad, angry, and scared lines are audibly different; Neutral adds no direction.
 
 A per-speaker **character profile** (`CharacterProfile`, resolved by `NpcProfileTable`) carries a
 name, a strong accent, and descriptive style and pace. Gemini 3.8 speaks its input verbatim and
-takes sustained delivery from a style that reaches Google as `speech_metadata.style`, so the text sent is the
-spoken line alone and `GeminiSpeechStyle` renders the profile as one style string: the spoken
-language from the **Spoken Language** setting, then the speaker's gender (none for the narrator)
-with the profile's age when it has one ("An old man's voice, about 65 years old"), then any `pitch`
-direction, then labelled fields ("Audio profile: <name>, a character in a medieval fantasy
-world. Accent: ... <accent detail> Style: ... Pace: ..."), then the emotion direction, and a speed
-direction when Speaking Pace is not 100. The language is the Spoken Language
-setting when the line is translated, and English when it is not. By ear, the full profile keeps NPCs that share a voice
-distinct, and a strong accent phrase naming its pronunciation keeps every accent from falling back
-to a generic default. `CloudSpeechExecutor` builds the string once per line for both providers;
-each provider only places it (see below). The profile sets the character and the emotion
-direction colours the moment. Square-bracket tags are not part of the 3.8 prompting model, and a
-player-typed field has its tag brackets stripped by `DirectionSanitizer`.
+takes sustained delivery from a style that reaches Google as `speech_metadata.style`, so the text
+sent is the spoken line alone and `GeminiSpeechStyle` renders the profile as one style string: the
+spoken language from the **Spoken Language** setting, then the speaker's gender (none for the
+narrator) with the profile's age when it has one ("An old man's voice, about 65 years old"), then
+any `pitch` direction, then labelled fields ("Audio profile: <name>, a character in a medieval
+fantasy world. Accent: ... <accent detail> Style: ... Pace: ..."), then the emotion direction, and a
+speed direction when Speaking Pace is not 100. The language is the Spoken Language setting when the
+line is translated, and English when it is not. By ear, the full profile keeps NPCs that share a
+voice distinct, and a strong accent phrase naming its pronunciation keeps every accent from falling
+back to a generic default. `CloudSpeechExecutor` builds the string once per line for both providers;
+each provider only places it (see below). The profile sets the character and the emotion direction
+colours the moment. Square-bracket tags are not part of the 3.8 prompting model, and a player-typed
+field has its tag brackets stripped by `DirectionSanitizer`.
 
 Narration is a speaker class of its own. The item, double-item, and message boxes (`NarrationWatcher`,
 gated by **Voice Narration**, off by default) are the game telling the story rather than a character

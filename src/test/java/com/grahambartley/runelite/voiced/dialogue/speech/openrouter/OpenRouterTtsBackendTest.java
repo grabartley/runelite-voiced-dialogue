@@ -31,7 +31,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.grahambartley.runelite.voiced.dialogue.VoicedDialogueConfig;
 import com.grahambartley.runelite.voiced.dialogue.audio.Pcm;
 import com.grahambartley.runelite.voiced.dialogue.audio.RawPcmDecoder;
@@ -65,6 +67,9 @@ import org.junit.Before;
 import org.junit.Test;
 
 public class OpenRouterTtsBackendTest {
+
+  private static final JsonArray AI_STUDIO_THEN_VERTEX =
+      new JsonParser().parse("[\"google-ai-studio\", \"google-vertex\"]").getAsJsonArray();
 
   private MockWebServer server;
   private OkHttpClient client;
@@ -143,6 +148,39 @@ public class OpenRouterTtsBackendTest {
     assertEquals(
         TestFixtures.TROLL_STYLE,
         style(bodyForEmotion(backend(keyedConfig()), server, Emotion.NEUTRAL)));
+  }
+
+  @Test
+  public void profileAndEmotionTravelInInstructionsSoEveryHostReceivesThem() throws Exception {
+    enqueuePcm(server, (short) 1);
+
+    backend(keyedConfig())
+        .synthesize(
+            new SynthesisRequest(
+                "You no take candle!",
+                VoiceSpec.npc(NpcRace.TROLL, NpcGender.MALE),
+                Emotion.ANGRY,
+                TestFixtures.TROLL_PROFILE,
+                false,
+                false));
+
+    JsonObject body = sentBody(server);
+    assertEquals("You no take candle!", body.get("input").getAsString());
+    assertEquals(TestFixtures.TROLL_STYLE + " Sounding angry.", style(body));
+    assertFalse(
+        "options are keyed to one host, so a style there is lost on any other",
+        body.getAsJsonObject("provider").has("options"));
+  }
+
+  @Test
+  public void everySpeechRequestPrefersAiStudio() throws Exception {
+    enqueuePcm(server, (short) 1);
+
+    backend(keyedConfig()).synthesize(req());
+
+    assertEquals(
+        AI_STUDIO_THEN_VERTEX,
+        sentBody(server).getAsJsonObject("provider").getAsJsonArray("order"));
   }
 
   @Test
