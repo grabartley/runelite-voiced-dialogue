@@ -3,12 +3,15 @@ package com.grahambartley.runelite.voiced.dialogue.speech;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.grahambartley.runelite.voiced.dialogue.VoicedDialogueConfig;
 import com.grahambartley.runelite.voiced.dialogue.audio.AudioOutput;
 import com.grahambartley.runelite.voiced.dialogue.audio.Pcm;
+import com.grahambartley.runelite.voiced.dialogue.audio.PcmCompleteness;
 import com.grahambartley.runelite.voiced.dialogue.audio.PcmSink;
+import com.grahambartley.runelite.voiced.dialogue.audio.TestPcm;
 import com.grahambartley.runelite.voiced.dialogue.cache.DiskAudioCache;
 import com.grahambartley.runelite.voiced.dialogue.cache.TieredSynthesisCache;
 import com.grahambartley.runelite.voiced.dialogue.cache.TieredSynthesisCache.CacheKey;
@@ -47,147 +50,6 @@ public class DialogueAudioServiceTest {
 
   @Rule public TemporaryFolder tmp = new TemporaryFolder();
 
-  private abstract static class TestBackend implements SynthesisBackend {
-    private final String id;
-    private final EnumSet<Emotion> supported;
-
-    TestBackend() {
-      this("cloud-openrouter", EnumSet.of(Emotion.NEUTRAL));
-    }
-
-    TestBackend(String id, EnumSet<Emotion> supported) {
-      this.id = id;
-      this.supported = supported;
-    }
-
-    @Override
-    public String id() {
-      return id;
-    }
-
-    @Override
-    public boolean isAvailable() {
-      return true;
-    }
-
-    @Override
-    public EnumSet<Emotion> supportedEmotions() {
-      return supported;
-    }
-  }
-
-  private static class FakeBackend extends TestBackend {
-    final List<String> requests = new ArrayList<>();
-    volatile boolean throttled;
-
-    FakeBackend(EnumSet<Emotion> supported) {
-      this("cloud-openrouter", supported);
-    }
-
-    FakeBackend(String id, EnumSet<Emotion> supported) {
-      super(id, supported);
-    }
-
-    @Override
-    public boolean isThrottled() {
-      return throttled;
-    }
-
-    @Override
-    public Pcm synthesize(SynthesisRequest request) {
-      requests.add(request.voice().key() + "|" + request.emotion() + "|" + request.text());
-      return new Pcm(new float[] {0.1f, -0.1f}, 24_000);
-    }
-  }
-
-  private static class NamespacedBackend extends FakeBackend {
-    private final String namespace;
-
-    NamespacedBackend(String id, String namespace) {
-      super(id, EnumSet.allOf(Emotion.class));
-      this.namespace = namespace;
-    }
-
-    @Override
-    public String cacheNamespace() {
-      return namespace;
-    }
-  }
-
-  private static class FakeOutput implements AudioOutput {
-    volatile int streamCalls;
-    volatile int stopCalls;
-    volatile int lastVolume = -1;
-    volatile float[] lastSamples;
-
-    volatile int beginStreamCalls;
-    volatile int endStreamCalls;
-    volatile int lastStreamVolume = -1;
-    final List<float[]> streamedChunks = Collections.synchronizedList(new ArrayList<>());
-
-    final List<Integer> volumeChanges = Collections.synchronizedList(new ArrayList<>());
-
-    @Override
-    public void stream(float[] samples, int sampleRate, int volumePercent) {
-      streamCalls++;
-      lastVolume = volumePercent;
-      lastSamples = samples;
-    }
-
-    @Override
-    public void setVolume(int volumePercent) {
-      volumeChanges.add(volumePercent);
-    }
-
-    @Override
-    public AudioStream beginStream(int volumePercent) {
-      beginStreamCalls++;
-      lastStreamVolume = volumePercent;
-      return new AudioStream() {
-        @Override
-        public void write(float[] samples, int sampleRate) {
-          streamedChunks.add(samples);
-        }
-
-        @Override
-        public void end() {
-          endStreamCalls++;
-        }
-      };
-    }
-
-    @Override
-    public void stop() {
-      stopCalls++;
-    }
-
-    @Override
-    public void close() {}
-  }
-
-  private static final class DeferredExecutor implements Executor {
-    final List<Runnable> tasks = new ArrayList<>();
-
-    @Override
-    public void execute(Runnable command) {
-      tasks.add(command);
-    }
-
-    void runAll() {
-      List<Runnable> snapshot = new ArrayList<>(tasks);
-      tasks.clear();
-      for (Runnable r : snapshot) {
-        r.run();
-      }
-    }
-
-    void drain() {
-      while (!tasks.isEmpty()) {
-        runAll();
-      }
-    }
-  }
-
   private static BackendProvider provider(SynthesisBackend backend) {
     return new BackendProvider(backend);
   }
@@ -212,6 +74,22 @@ public class DialogueAudioServiceTest {
       Executor ambientExecutor,
       int cacheSize,
       int volume) {
+    return service(
+        provider,
+        output,
+        new TieredSynthesisCache(cacheSize, diskCache),
+        executor,
+        ambientExecutor,
+        volume);
+  }
+
+  private DialogueAudioService service(
+      BackendProvider provider,
+      AudioOutput output,
+      TieredSynthesisCache cache,
+      Executor executor,
+      Executor ambientExecutor,
+      int volume) {
     return new DialogueAudioService(
         provider,
         output,
@@ -220,7 +98,7 @@ public class DialogueAudioServiceTest {
           ambientOutputs.add(ambient);
           return ambient;
         },
-        new TieredSynthesisCache(cacheSize, diskCache),
+        cache,
         executor,
         executor,
         executor,
@@ -748,17 +626,7 @@ public class DialogueAudioServiceTest {
     FakeOutput output = new FakeOutput();
     TieredSynthesisCache cache = new TieredSynthesisCache(8, null);
     DialogueAudioService svc =
-        new DialogueAudioService(
-            provider(prefetching),
-            output,
-            FakeOutput::new,
-            cache,
-            Runnable::run,
-            Runnable::run,
-            Runnable::run,
-            Runnable::run,
-            Runnable::run,
-            () -> 100);
+        service(provider(prefetching), output, cache, Runnable::run, Runnable::run, 100);
     SynthesisRequest request = req("Echo", NpcRace.HUMAN, NpcGender.MALE);
     CacheKey key = new CacheKey("cloud-openrouter", "npc:HUMAN:MALE", Emotion.NEUTRAL, "Echo");
 
@@ -776,7 +644,7 @@ public class DialogueAudioServiceTest {
 
     assertEquals("the waiting line played the prefetched clip", 1, output.streamCalls);
     assertTrue("rather than silence", output.lastSamples.length > 0);
-    assertTrue("and the clip was not cached", cache.lookup(key) == null);
+    assertNull("and the clip was not cached", cache.lookup(key));
   }
 
   @Test
@@ -1004,6 +872,38 @@ public class DialogueAudioServiceTest {
 
     assertEquals("the echo line is never silence", 2, output.streamCalls);
     assertEquals("and it was not cached, so the repeat asks again", 2, synthed.size());
+  }
+
+  @Test
+  public void aCompleteLineThatFadesOutPlaysAgainWithoutASecondRequest() {
+    AtomicInteger calls = new AtomicInteger();
+    Pcm faded =
+        new Pcm(
+            TestPcm.withSilence(
+                TestPcm.fadeOut(
+                    TestPcm.speech(TestPcm.ms(2_000), 0.5f),
+                    TestPcm.ms(150),
+                    TestPcm.decibels(-60)),
+                TestPcm.ms(30)),
+            TestPcm.RATE);
+    SynthesisBackend backend =
+        new TestBackend() {
+          @Override
+          public Pcm synthesize(SynthesisRequest request) {
+            calls.incrementAndGet();
+            return PcmCompleteness.isTruncated(faded) ? faded.uncacheable() : faded;
+          }
+        };
+    FakeOutput output = new FakeOutput();
+    DeferredExecutor executor = new DeferredExecutor();
+    DialogueAudioService svc = service(provider(backend), output, executor, 8, 100);
+
+    svc.speak(req("Fading line", NpcRace.HUMAN, NpcGender.MALE));
+    executor.runAll();
+    svc.speak(req("Fading line", NpcRace.HUMAN, NpcGender.MALE));
+    executor.runAll();
+
+    assertEquals("the second playback comes from the cache", 1, calls.get());
   }
 
   @Test

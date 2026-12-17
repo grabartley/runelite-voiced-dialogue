@@ -329,13 +329,20 @@ public final class CloudSpeechExecutor {
               bytes);
           return null;
         }
-        if (!decoded.finishedCleanly || PcmCompleteness.isTruncated(decoded.pcm)) {
+        String doubt = doubtAbout(decoded);
+        if (doubt != null) {
           if (attempt < MAX_SPEECH_ATTEMPTS) {
-            log.debug(CloudSynthTrace.retry("truncated", attempt, MAX_SPEECH_ATTEMPTS, elapsedMs));
+            log.debug(CloudSynthTrace.retry(doubt, attempt, MAX_SPEECH_ATTEMPTS, elapsedMs));
             continue;
           }
           log.debug(
-              "[TTS cloud] buffered line played but not cached (incomplete tail) generation={}",
+              "[TTS cloud] buffered line played but not cached ({}) attempt={} elapsedMs={}"
+                  + " inputLen={} audioBytes={} generation={}",
+              doubt,
+              attempt,
+              elapsedMs,
+              prepared.inputLen,
+              decoded.audioBytes,
               generationId);
           return decoded.pcm.uncacheable();
         }
@@ -473,6 +480,13 @@ public final class CloudSpeechExecutor {
       }
     }
     return null;
+  }
+
+  private static String doubtAbout(DecodedSpeech decoded) {
+    if (!decoded.finishedCleanly) {
+      return "unfinished";
+    }
+    return PcmCompleteness.isTruncated(decoded.pcm) ? "truncated" : null;
   }
 
   private long statedWait(Response response, byte[] body) {

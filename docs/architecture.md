@@ -599,7 +599,9 @@ replayed for good. Three signals mark a clip as doubtful:
 - **The very end is loud.** `PcmCompleteness` takes the clip's speech level as the 80th percentile of
   its loudness in 20 ms steps, counting only steps within 40 dB of the loudest, so a short word
   followed by long, faintly noisy silence is still measured by the word. The ending level is the
-  loudness of the last 3 ms. If the ending is
+  loudness of the last 3 ms. A window that short ends on the final fade of a complete line, which
+  a 10 ms window blurs into the louder speech just before it; on the measured clips 3 ms kept a
+  wider gap between complete and cut clips. If the ending is
   louder than 25 dB below the speech level, the clip is judged cut off. A cut usually lands in the
   middle of a sound, while a complete line has faded out, even when little or no silence follows.
   Clips under 500 ms are not judged.
