@@ -80,7 +80,7 @@ public final class TieredSynthesisCache {
     Pcm pcm = null;
     try {
       pcm = synth.get();
-      if (pcm != null) {
+      if (pcm != null && pcm.isCacheable()) {
         writeThrough(key, pcm);
       }
     } finally {

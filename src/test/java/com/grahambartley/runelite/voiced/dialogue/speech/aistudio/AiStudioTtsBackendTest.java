@@ -482,7 +482,7 @@ public class AiStudioTtsBackendTest {
   }
 
   @Test
-  public void incompleteStreamPlaysButIsNotReturnedForCaching() {
+  public void incompleteStreamPlaysButIsMarkedUncacheable() {
     List<byte[]> chunks = new ArrayList<>();
     chunks.add(TestPcm.raw(new short[] {1, 2, 3}));
     server.enqueue(AiStudioResponses.ok(AiStudioResponses.sse(chunks, null)));
@@ -492,7 +492,45 @@ public class AiStudioTtsBackendTest {
         backend(keyedConfig()).synthesizeStreaming(req(), (samples, rate) -> sunk.add(samples));
 
     assertEquals("what arrived still played", 1, sunk.size());
-    assertNull("an incomplete stream is never handed back for caching", pcm);
+    assertFalse("an incomplete stream is marked so it is never cached", pcm.isCacheable());
+  }
+
+  @Test
+  public void aSingleResponseThatDidNotStopCleanlyIsRetriedThenPlayedButNotCached() {
+    server.enqueue(AiStudioResponses.ok(unfinished(1_000)));
+    server.enqueue(AiStudioResponses.ok(unfinished(1_200)));
+    AiStudioTtsBackend backend = costedBackend(keyedConfig());
+
+    Pcm pcm = backend.synthesize(req());
+
+    assertFalse("the line still plays, but is never cached", pcm.isCacheable());
+    assertEquals("one retry, like a cut-off clip", 2, server.getRequestCount());
+    SpendTracker.ProviderSpend recorded = spend.snapshot().get(0);
+    assertEquals("both billed attempts are counted", 2, recorded.voicedLines());
+    assertEquals(2_200, recorded.audioTokens());
+  }
+
+  @Test
+  public void aSingleResponseThatDidNotStopCleanlyRecoversOnTheRetry() {
+    server.enqueue(AiStudioResponses.ok(unfinished(1_000)));
+    server.enqueue(
+        AiStudioResponses.ok(AiStudioResponses.audioWithUsage(new short[] {1, 2}, 1_700, 42)));
+    AiStudioTtsBackend backend = costedBackend(keyedConfig());
+
+    Pcm pcm = backend.synthesize(req());
+
+    assertTrue("the clean retry is cached", pcm.isCacheable());
+    assertEquals(
+        "the rejected attempt is still counted, since Google billed it",
+        2_700,
+        spend.snapshot().get(0).audioTokens());
+  }
+
+  private static String unfinished(long audioTokens) {
+    return AiStudioResponses.withUsage(
+        AiStudioResponses.audioDocument(TestPcm.raw(new short[] {1, 2}), "MAX_TOKENS"),
+        audioTokens,
+        42);
   }
 
   @Test

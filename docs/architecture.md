@@ -385,7 +385,7 @@ either way. The Gemini API has no `speed` parameter, so a non-default **Speaking
 style string as a closing direction ("Speaking at 120% of normal speed") on both providers. The
 `streamGenerateContent` variant (`?alt=sse`) backs the streaming path below, delivering audio as
 server-sent events whose chunks are decoded and handed to playback as they arrive. Failure handling
-mirrors OpenRouter: one retry for a transient empty or truncated line, a backed-off retry for a
+mirrors OpenRouter: one retry for a transient empty or cut-off line, a backed-off retry for a
 network timeout, a rate-limit back-off on 429, and the same `cacheVariant`. Both providers send the
 same model the same line, voice, and style, so they share the `cloud-speech` cache namespace: a line
 voiced on one replays from the cache on the other.
@@ -449,8 +449,10 @@ Because synthesis is billed per character, several guards keep cost bounded and 
 - **In-flight de-duplication.** If two tasks reach the synth step for the same cache key at once, only
   the first issues a cloud call; the second waits on and reuses its result (`synthesizeDeduped`).
 - **Session spend readout.** `SpendTracker` counts billable work per provider, recorded inside each
-  backend at the point audio is confirmed (decoded, or the first chunk fed to the sink), so every
-  cache tier, deduped join, and failed call stays out of the totals. Prefetch synths land in their own
+  backend at the point audio arrives (a buffered body with audio in it, or the first chunk fed to
+  the sink), so every cache tier, deduped join, and call that returned no audio stays out of the
+  totals. A clip that arrives but is judged cut off still counts, since the provider billed it, so a
+  line retried for that reason counts once per attempt. Prefetch synths land in their own
   bucket and translation hops in another, since they bill against a different model. `::voicedspend`
   formats a snapshot through `SpendReport`. Session-scoped and memory-only: a fresh tracker is built
   on plugin start and nothing is written to disk.
@@ -571,7 +573,8 @@ OpenRouter reads the raw PCM body per network read, but sends nothing until the 
 generated, so its first chunk only lands once the line is finished and the wait grows with the
 line's length: measured at ~1.7s for a 20-character line and ~15s for a 400-character one. Streaming
 therefore only shortens time-to-sound on AI Studio. The whole line is still accumulated and cached
-on a clean finish, an interrupted or incomplete stream plays what arrived but is never cached, and
+on a clean finish, an interrupted or incomplete stream plays what arrived but is never cached (see
+[Cut-off clips](#cut-off-clips)), and
 debug mode logs `firstChunkMs` (time to first audible chunk) alongside the full elapsed time so the
 real streaming gain per provider is measurable. Prefetch and cave-echo lines always buffer.
 
@@ -584,6 +587,38 @@ next time. Setting the limit to `0` opts out of eviction entirely, so the cache 
 for users who would rather spend disk than ever re-bill a line. The limit is read at eviction time
 rather than held from start-up, so changing it applies from the next cached line with no restart. The
 on-disk file layout and how to convert a clip to WAV are in [cache-files.md](cache-files.md).
+
+## Cut-off clips
+
+A clip is only saved to the cache when nothing suggests it was cut short, because a cached clip is
+replayed for good. Three signals mark a clip as doubtful:
+
+- **The provider did not finish cleanly.** On Google AI Studio, both the single-response and the
+  streamed call must end with `finishReason` `STOP`. OpenRouter reports no finish reason for speech.
+- **A stream ended on half a sample** (an odd byte count).
+- **The very end is loud.** `PcmCompleteness` takes the clip's speech level as the 80th percentile of
+  its loudness in 20 ms steps, counting only steps within 40 dB of the loudest, so a short word
+  followed by long, faintly noisy silence is still measured by the word. The ending level is the
+  loudness of the last 3 ms. A window that short ends on the final fade of a complete line, which
+  a 10 ms window blurs into the louder speech just before it; on the measured clips 3 ms kept a
+  wider gap between complete and cut clips. If the ending is
+  louder than 25 dB below the speech level, the clip is judged cut off. A cut usually lands in the
+  middle of a sound, while a complete line has faded out, even when little or no silence follows.
+  Clips under 500 ms are not judged.
+
+The check reads the ending's loudness rather than how much silence follows, because Google AI Studio
+ends complete clips with as little as 5 ms of silence while Vertex leaves hundreds of milliseconds.
+The limit was chosen on 223 fresh clips, transcribed to confirm each was complete, from both
+OpenRouter hosts and a Google AI Studio key, at 60%, 100% and 175% **Speaking Pace**, across men,
+women, children, shouting and whispering. It rejected none of them, nor any of 298 earlier clips,
+and caught 70.7% of clips cut at random points between 30% and 92% of their length. Pace changed
+neither figure, so the limit does not scale with pace. No rule that reads only the ending can catch
+a cut that lands in a pause between words.
+
+A doubtful buffered clip is asked for once more. If the retry is doubtful too, it is played but not
+cached, so a cave echo line or a line waiting on its own prefetch is never silent. A doubtful
+streamed clip has already played and is not retried; it is not cached either. `Pcm.uncacheable()`
+marks such a clip, and `TieredSynthesisCache` is the one place that refuses to store it.
 
 ## Cave echo
 

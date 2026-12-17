@@ -77,35 +77,30 @@ public final class CloudSpeechExecutor {
     public final String input;
     public final String style;
     public final String voice;
-    public final double speedRatio;
 
-    public SpokenLine(String apiKey, String input, String style, String voice, double speedRatio) {
+    public SpokenLine(String apiKey, String input, String style, String voice) {
       this.apiKey = apiKey;
       this.input = input;
       this.style = style;
       this.voice = voice;
-      this.speedRatio = speedRatio;
     }
   }
 
   public static final class PreparedSpeech {
     final Request buffered;
     final Request streaming;
-    public final double speedRatio;
     public final int inputLen;
     public final boolean prefetch;
 
-    public PreparedSpeech(
-        Request buffered, Request streaming, double speedRatio, int inputLen, boolean prefetch) {
+    public PreparedSpeech(Request buffered, Request streaming, int inputLen, boolean prefetch) {
       this.buffered = buffered;
       this.streaming = streaming;
-      this.speedRatio = speedRatio;
       this.inputLen = inputLen;
       this.prefetch = prefetch;
     }
 
-    public PreparedSpeech(Request request, double speedRatio, int inputLen, boolean prefetch) {
-      this(request, request, speedRatio, inputLen, prefetch);
+    public PreparedSpeech(Request request, int inputLen, boolean prefetch) {
+      this(request, request, inputLen, prefetch);
     }
   }
 
@@ -115,12 +110,18 @@ public final class CloudSpeechExecutor {
 
     final Pcm pcm;
     final int audioBytes;
+    final boolean finishedCleanly;
 
     final Runnable bankSpend;
 
     public DecodedSpeech(Pcm pcm, int audioBytes, Runnable bankSpend) {
+      this(pcm, audioBytes, true, bankSpend);
+    }
+
+    public DecodedSpeech(Pcm pcm, int audioBytes, boolean finishedCleanly, Runnable bankSpend) {
       this.pcm = pcm;
       this.audioBytes = audioBytes;
+      this.finishedCleanly = finishedCleanly;
       this.bankSpend = bankSpend;
     }
   }
@@ -252,7 +253,7 @@ public final class CloudSpeechExecutor {
       }
     }
 
-    return ops.buildRequests(new SpokenLine(apiKey, spokenText, style, voice, speedRatio), request);
+    return ops.buildRequests(new SpokenLine(apiKey, spokenText, style, voice), request);
   }
 
   private String respell(String text) {
@@ -311,6 +312,7 @@ public final class CloudSpeechExecutor {
           support.warnOnce(ops.emptyBodyNotice());
           return null;
         }
+        decoded.bankSpend.run();
         if (decoded.pcm == null) {
           support.warnOnce(
               providerName
@@ -327,24 +329,22 @@ public final class CloudSpeechExecutor {
               bytes);
           return null;
         }
-        if (PcmCompleteness.isTruncated(decoded.pcm, prepared.speedRatio)) {
+        String doubt = doubtAbout(decoded);
+        if (doubt != null) {
           if (attempt < MAX_SPEECH_ATTEMPTS) {
-            log.debug(CloudSynthTrace.retry("truncated", attempt, MAX_SPEECH_ATTEMPTS, elapsedMs));
+            log.debug(CloudSynthTrace.retry(doubt, attempt, MAX_SPEECH_ATTEMPTS, elapsedMs));
             continue;
           }
-          support.warnOnce(
-              providerName + " TTS returned a truncated line; this line was not voiced.");
-          support.logFailure(
-              "truncated",
+          log.debug(
+              "[TTS cloud] buffered line played but not cached ({}) attempt={} elapsedMs={}"
+                  + " inputLen={} audioBytes={} generation={}",
+              doubt,
               attempt,
               elapsedMs,
               prepared.inputLen,
-              response.code(),
-              response.message(),
-              contentType,
-              generationId,
-              bytes);
-          return null;
+              decoded.audioBytes,
+              generationId);
+          return decoded.pcm.uncacheable();
         }
         if (config.debugMode()) {
           log.info(
@@ -356,7 +356,6 @@ public final class CloudSpeechExecutor {
                   decoded.audioBytes,
                   generationId));
         }
-        decoded.bankSpend.run();
         return decoded.pcm;
       } catch (ConnectException e) {
         support.warnOnce(networkNotice());
@@ -452,9 +451,9 @@ public final class CloudSpeechExecutor {
         Pcm pcm = new Pcm(flatten(acc.chunks, acc.sampleCount), rate);
         if (!drain.finishedCleanly()
             || acc.decoder.hasPendingByte()
-            || PcmCompleteness.isTruncated(pcm, prepared.speedRatio)) {
+            || PcmCompleteness.isTruncated(pcm)) {
           log.debug("[TTS cloud] streamed line played but not cached (incomplete tail)");
-          return null;
+          return pcm.uncacheable();
         }
         return pcm;
       } catch (ConnectException e) {
@@ -481,6 +480,13 @@ public final class CloudSpeechExecutor {
       }
     }
     return null;
+  }
+
+  private static String doubtAbout(DecodedSpeech decoded) {
+    if (!decoded.finishedCleanly) {
+      return "unfinished";
+    }
+    return PcmCompleteness.isTruncated(decoded.pcm) ? "truncated" : null;
   }
 
   private long statedWait(Response response, byte[] body) {

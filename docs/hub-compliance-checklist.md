@@ -134,8 +134,9 @@ counter and stops the audio line.
 
 **Verified by code audit** (re-verify by hand per below). Each backend
 gates on `isAvailable()` (false when no key) and wraps every request in try/catch: non-2xx
-responses, empty/undecodable/truncated audio, `IOException`, and unexpected
-`RuntimeException` all return `null` after a one-time chat notice. A `null` synthesis result
+responses, empty or undecodable audio, `IOException`, and unexpected
+`RuntimeException` all return `null` after a one-time chat notice. Audio judged cut off still plays
+but is not cached. A `null` synthesis result
 leaves the single line unvoiced; nothing is thrown to the game thread. With no key set, the
 line stays silent with a one-time "add your API key" notice naming the selected provider.
 

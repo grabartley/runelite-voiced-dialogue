@@ -280,7 +280,7 @@ public final class OpenRouterTtsBackend implements SynthesisBackend {
                       gson.toJson(payload).getBytes(StandardCharsets.UTF_8)))
               .build();
       return new CloudSpeechExecutor.PreparedSpeech(
-          httpRequest, line.speedRatio, line.input.length(), request.prefetch());
+          httpRequest, line.input.length(), request.prefetch());
     }
 
     @Override
