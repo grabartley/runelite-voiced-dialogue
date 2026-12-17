@@ -222,7 +222,7 @@ plugin (it logs the id and chosen voice/profile per line).
 Alongside the `npcId -> {race, gender, ethnicity?, lifeStage?}` table, the bundled resource
 carries a `profiles` section that steers **how** the cloud (Gemini 3.8) backend delivers each line:
 accent, style, and pace. `GeminiSpeechStyle` renders them as a full character profile in one style
-string sent in `speech_metadata.style`. It opens by naming the spoken language and the speaker's
+string that reaches Google as `speech_metadata.style`. It opens by naming the spoken language and the speaker's
 gender ("A woman's voice.", "A young boy's voice."; none for the narrator, whose storyteller voice
 is fixed), then any `pitch`, and ends with the line's chat-head emotion and a speed direction when
 **Speaking Pace** is not 100. The language is the **Spoken Language** setting when the line is

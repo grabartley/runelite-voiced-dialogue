@@ -37,7 +37,7 @@ sad, angry, and scared lines are audibly different; Neutral adds no direction.
 
 A per-speaker **character profile** (`CharacterProfile`, resolved by `NpcProfileTable`) carries a
 name, a strong accent, and descriptive style and pace. Gemini 3.8 speaks its input verbatim and
-takes sustained delivery from a structured `speech_metadata.style` field, so the text sent is the
+takes sustained delivery from a style that reaches Google as `speech_metadata.style`, so the text sent is the
 spoken line alone and `GeminiSpeechStyle` renders the profile as one style string: the spoken
 language from the **Spoken Language** setting, then the speaker's gender (none for the narrator)
 with the profile's age when it has one ("An old man's voice, about 65 years old"), then any `pitch`
