@@ -10,7 +10,9 @@ import static com.grahambartley.runelite.voiced.dialogue.speech.openrouter.OpenR
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.grahambartley.runelite.voiced.dialogue.VoicedDialogueConfig;
 import com.grahambartley.runelite.voiced.dialogue.profile.Emotion;
 import com.grahambartley.runelite.voiced.dialogue.profile.VoiceSpec;
@@ -18,6 +20,7 @@ import com.grahambartley.runelite.voiced.dialogue.speaker.NpcGender;
 import com.grahambartley.runelite.voiced.dialogue.speaker.NpcRace;
 import com.grahambartley.runelite.voiced.dialogue.speech.SynthesisRequest;
 import com.grahambartley.runelite.voiced.dialogue.speech.TestFixtures;
+import java.util.Set;
 import okhttp3.OkHttpClient;
 import okhttp3.mockwebserver.MockWebServer;
 import org.junit.After;
@@ -25,6 +28,9 @@ import org.junit.Before;
 import org.junit.Test;
 
 public class OpenRouterProviderTest {
+
+  private static final JsonArray AI_STUDIO_THEN_VERTEX =
+      new JsonParser().parse("[\"google-ai-studio\", \"google-vertex\"]").getAsJsonArray();
 
   private MockWebServer server;
   private OkHttpClient client;
@@ -45,39 +51,30 @@ public class OpenRouterProviderTest {
   }
 
   @Test
-  public void alwaysPinsThroughputSort() {
+  public void throughputRoutingOnlyAsksForTheFastestHost() {
     JsonObject body = new JsonObject();
-    OpenRouterProvider.apply(body);
-
-    JsonObject provider = body.getAsJsonObject("provider");
-    assertEquals(
-        "every call routes to the fastest provider (the :nitro equivalent)",
-        "throughput",
-        provider.get("sort").getAsString());
-    assertFalse("plain routing carries no provider options", provider.has("options"));
-  }
-
-  @Test
-  public void speechMetadataMergesIntoTheThroughputProviderBlock() {
-    JsonObject metadata = new JsonObject();
-    metadata.addProperty("style", "Calm.");
-    JsonObject body = new JsonObject();
-    OpenRouterProvider.apply(body, metadata);
+    OpenRouterProvider.routeByThroughput(body);
 
     JsonObject provider = body.getAsJsonObject("provider");
     assertEquals("throughput", provider.get("sort").getAsString());
-    assertEquals(
-        "Calm.",
-        provider
-            .getAsJsonObject("options")
-            .getAsJsonObject("google-ai-studio")
-            .getAsJsonObject("speech_metadata")
-            .get("style")
-            .getAsString());
+    assertEquals(Set.of("sort"), provider.keySet());
   }
 
   @Test
-  public void profileAndEmotionTravelInProviderOptionsNotInTheInput() throws Exception {
+  public void speechRoutingTriesAiStudioThenVertexWithFallbackLeftOn() {
+    JsonObject body = new JsonObject();
+    OpenRouterProvider.routeSpeech(body);
+
+    JsonObject provider = body.getAsJsonObject("provider");
+    assertEquals(AI_STUDIO_THEN_VERTEX, provider.getAsJsonArray("order"));
+    assertEquals(
+        "a sort, a pin or disabled fallbacks would break the order or the backup",
+        Set.of("order"),
+        provider.keySet());
+  }
+
+  @Test
+  public void profileAndEmotionTravelInInstructionsSoEveryHostReceivesThem() throws Exception {
     enqueuePcm(server, (short) 1);
 
     backend(keyedConfig())
@@ -93,21 +90,19 @@ public class OpenRouterProviderTest {
     JsonObject body = sentBody(server);
     assertEquals("You no take candle!", body.get("input").getAsString());
     assertEquals(TestFixtures.TROLL_STYLE + " Sounding angry.", style(body));
-    assertEquals(
-        "the speech options merge into the throughput routing block",
-        "throughput",
-        body.getAsJsonObject("provider").get("sort").getAsString());
+    assertFalse(
+        "options are keyed to one host, so a style there is lost on any other",
+        body.getAsJsonObject("provider").has("options"));
   }
 
   @Test
-  public void everyRequestRoutesForThroughput() throws Exception {
+  public void everySpeechRequestPrefersAiStudio() throws Exception {
     enqueuePcm(server, (short) 1);
 
     backend(keyedConfig()).synthesize(req());
 
     assertEquals(
-        "every TTS call asks for the fastest provider",
-        "throughput",
-        sentBody(server).getAsJsonObject("provider").get("sort").getAsString());
+        AI_STUDIO_THEN_VERTEX,
+        sentBody(server).getAsJsonObject("provider").getAsJsonArray("order"));
   }
 }

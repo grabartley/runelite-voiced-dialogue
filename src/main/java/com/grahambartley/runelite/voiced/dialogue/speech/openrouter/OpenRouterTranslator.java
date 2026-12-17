@@ -49,7 +49,7 @@ final class OpenRouterTranslator implements CloudTranslatorCall.Ops {
     messages.add(message("system", CloudTtsText.translatorSystemPrompt(language)));
     messages.add(message("user", text));
     payload.add("messages", messages);
-    OpenRouterProvider.apply(payload);
+    OpenRouterProvider.routeByThroughput(payload);
 
     return OpenRouterProvider.attributedRequest(endpoint, apiKey)
         .post(

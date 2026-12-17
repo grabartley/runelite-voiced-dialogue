@@ -1,8 +1,8 @@
 package com.grahambartley.runelite.voiced.dialogue.speech.openrouter;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.grahambartley.runelite.voiced.dialogue.speech.CloudHttp;
-import com.grahambartley.runelite.voiced.dialogue.speech.model.GeminiTtsModel;
 import okhttp3.Request;
 
 final class OpenRouterProvider {
@@ -11,26 +11,26 @@ final class OpenRouterProvider {
 
   static final String GOOGLE_AI_STUDIO = "google-ai-studio";
 
+  static final String GOOGLE_VERTEX = "google-vertex";
+
   static final String APP_TITLE = "RuneLite Voiced Dialogue";
 
   static final String APP_URL = "https://github.com/grabartley/runelite-voiced-dialogue";
 
   private OpenRouterProvider() {}
 
-  static void apply(JsonObject body) {
-    apply(body, null);
-  }
-
-  static void apply(JsonObject body, JsonObject speechMetadata) {
+  static void routeByThroughput(JsonObject body) {
     JsonObject provider = new JsonObject();
     provider.addProperty("sort", THROUGHPUT_SORT);
-    if (speechMetadata != null) {
-      JsonObject googleOptions = new JsonObject();
-      googleOptions.add(GeminiTtsModel.SPEECH_METADATA, speechMetadata);
-      JsonObject options = new JsonObject();
-      options.add(GOOGLE_AI_STUDIO, googleOptions);
-      provider.add("options", options);
-    }
+    body.add("provider", provider);
+  }
+
+  static void routeSpeech(JsonObject body) {
+    JsonArray order = new JsonArray();
+    order.add(GOOGLE_AI_STUDIO);
+    order.add(GOOGLE_VERTEX);
+    JsonObject provider = new JsonObject();
+    provider.add("order", order);
     body.add("provider", provider);
   }
 

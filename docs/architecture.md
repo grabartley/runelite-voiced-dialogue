@@ -37,19 +37,19 @@ sad, angry, and scared lines are audibly different; Neutral adds no direction.
 
 A per-speaker **character profile** (`CharacterProfile`, resolved by `NpcProfileTable`) carries a
 name, a strong accent, and descriptive style and pace. Gemini 3.8 speaks its input verbatim and
-takes sustained delivery from a structured `speech_metadata.style` field, so the text sent is the
-spoken line alone and `GeminiSpeechStyle` renders the profile as one style string: the spoken
-language from the **Spoken Language** setting, then the speaker's gender (none for the narrator)
-with the profile's age when it has one ("An old man's voice, about 65 years old"), then any `pitch`
-direction, then labelled fields ("Audio profile: <name>, a character in a medieval fantasy
-world. Accent: ... <accent detail> Style: ... Pace: ..."), then the emotion direction, and a speed
-direction when Speaking Pace is not 100. The language is the Spoken Language
-setting when the line is translated, and English when it is not. By ear, the full profile keeps NPCs that share a voice
-distinct, and a strong accent phrase naming its pronunciation keeps every accent from falling back
-to a generic default. `CloudSpeechExecutor` builds the string once per line for both providers;
-each provider only places it (see below). The profile sets the character and the emotion
-direction colours the moment. Square-bracket tags are not part of the 3.8 prompting model, and a
-player-typed field has its tag brackets stripped by `DirectionSanitizer`.
+takes sustained delivery from a style that reaches Google as `speech_metadata.style`, so the text
+sent is the spoken line alone and `GeminiSpeechStyle` renders the profile as one style string: the
+spoken language from the **Spoken Language** setting, then the speaker's gender (none for the
+narrator) with the profile's age when it has one ("An old man's voice, about 65 years old"), then
+any `pitch` direction, then labelled fields ("Audio profile: <name>, a character in a medieval
+fantasy world. Accent: ... <accent detail> Style: ... Pace: ..."), then the emotion direction, and a
+speed direction when Speaking Pace is not 100. The language is the Spoken Language setting when the
+line is translated, and English when it is not. By ear, the full profile keeps NPCs that share a
+voice distinct, and a strong accent phrase naming its pronunciation keeps every accent from falling
+back to a generic default. `CloudSpeechExecutor` builds the string once per line for both providers;
+each provider only places it (see below). The profile sets the character and the emotion direction
+colours the moment. Square-bracket tags are not part of the 3.8 prompting model, and a player-typed
+field has its tag brackets stripped by `DirectionSanitizer`.
 
 Narration is a speaker class of its own. The item, double-item, and message boxes (`NarrationWatcher`,
 gated by **Voice Narration**, off by default) are the game telling the story rather than a character
@@ -356,13 +356,14 @@ An OpenAI-compatible speech request over HTTPS to `https://openrouter.ai/api/v1/
 needs an OpenRouter API key; until one is set it logs a one-time notice and its lines stay silent.
 Gemini 3.8 Flash TTS carries a voice catalog rich enough to map every race and gender and full
 emotion support, and leads its Flash-Lite sibling on regional accents, which is what the plugin is
-about ([#332](https://github.com/grabartley/runelite-voiced-dialogue/issues/332)); OpenRouter
-routes it to Google AI Studio. The
-body requests `response_format: "pcm"`, a headerless 16-bit LE mono stream at 24 kHz decoded to the
-pipeline's native rate (OpenRouter offers only `mp3` and `pcm` for it). The style string rides in
-`provider.options["google-ai-studio"].speech_metadata.style`, merged into the same `provider`
-block that carries the throughput sort. The body carries no `speed` or `language_code` field, so the
-model receives exactly what Google AI Studio sends it directly.
+about ([#332](https://github.com/grabartley/runelite-voiced-dialogue/issues/332)). OpenRouter serves
+it from two hosts, and the request's `provider.order` asks for Google AI Studio first, then Google
+Vertex. The body requests `response_format: "pcm"`, a headerless 16-bit LE mono stream at 24 kHz
+decoded to the pipeline's native rate (OpenRouter offers only `pcm` and `wav` for it). The style
+string rides in the top-level `instructions` field, which OpenRouter passes on as
+`speech_metadata.style` to whichever host takes the line. Anything under `provider.options` reaches
+only the one host it names, so the style never goes there. The body carries no `speed` or
+`language_code` field, so the model receives exactly what Google AI Studio sends it directly.
 
 Dialogue text leaves your machine and is sent to OpenRouter. A missing key, an API error, or a network
 problem fails that line gracefully (it is left unvoiced) and surfaces a one-time notice.
@@ -505,11 +506,17 @@ Because synthesis is billed per character, several guards keep cost bounded and 
 - **Timeout retry.** A read/call timeout (a slow generation or a transient network blip) is retried
   once after a short exponential backoff with jitter, rather than dropping the line on the first
   failure. A connect-phase failure (host unreachable) and any non-2xx fail the line without a retry.
-- **Fastest-provider routing.** Every request carries a `provider` block with `sort: "throughput"`
-  (the `:nitro` equivalent), so OpenRouter routes to the lowest-latency provider for the model.
-- **Style outside the billed text.** The profile and emotion ride in `speech_metadata.style`,
-  which Google does not count in `promptTokenCount` (the same line reports the same count with no
-  style and with a long one), so a line's text tokens are the spoken line alone.
+- **Speech host order.** OpenRouter voices every line on Google AI Studio and uses Google Vertex only
+  when AI Studio cannot take it. Both follow the style, but by ear and by measured pitch Vertex
+  flattens voices the style pushes higher, so a young boy sounds like an adult there. Fallbacks stay
+  on, so an AI Studio outage costs some character rather than the line.
+- **Fastest-provider translation.** The translation request carries `sort: "throughput"` (the
+  `:nitro` equivalent), so OpenRouter routes it to the fastest host for the model.
+- **Style outside the spoken text.** The profile and emotion reach Google as
+  `speech_metadata.style`, so they are never read aloud. Google AI Studio does not count them in
+  `promptTokenCount` (the same line reports the same count with no style and with a long one), so a
+  line's text tokens there are the spoken line alone. Google Vertex does count them: a 60-word style
+  adds about 100 text tokens, a small fraction of what the line's audio costs.
 - **Rate-limit back-off.** A `429` opens a back-off window. When the rejection states its own wait,
   through a `Retry-After` header or a `google.rpc.RetryInfo` delay in the body, that wait is the
   window (clamped to an hour) and nothing is sent until it passes, since a call made before the

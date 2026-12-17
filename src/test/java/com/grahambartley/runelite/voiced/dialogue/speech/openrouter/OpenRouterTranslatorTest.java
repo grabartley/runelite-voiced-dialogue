@@ -3,6 +3,7 @@ package com.grahambartley.runelite.voiced.dialogue.speech.openrouter;
 import static com.grahambartley.runelite.voiced.dialogue.speech.CloudHttp.HTTP_TOO_MANY_REQUESTS;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 import com.google.gson.Gson;
@@ -67,6 +68,9 @@ public class OpenRouterTranslatorTest {
         "throughput routing applies to the translation hop too",
         "throughput",
         body.getAsJsonObject("provider").get("sort").getAsString());
+    assertFalse("a translation carries no voice style", body.has("instructions"));
+    assertFalse(
+        "a translation names no host options", body.getAsJsonObject("provider").has("options"));
     JsonArray messages = body.getAsJsonArray("messages");
     assertEquals("system prompt then user line", 2, messages.size());
     assertEquals("system", messages.get(0).getAsJsonObject().get("role").getAsString());
