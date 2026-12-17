@@ -106,6 +106,16 @@ public class TieredSynthesisCacheTest {
   }
 
   @Test
+  public void anUncacheableSynthIsReturnedButWrittenToNeitherTier() {
+    TieredSynthesisCache cache = new TieredSynthesisCache(8, new DiskAudioCache(cacheDir()));
+    Pcm doubtful = pcm(0.5f).uncacheable();
+
+    assertSame("the caller still gets the clip to play", doubtful, synthOnce(cache, KEY, doubtful));
+    assertNull("it never reaches memory", cache.memoryHit(KEY));
+    assertNull("or disk", new TieredSynthesisCache(8, new DiskAudioCache(cacheDir())).lookup(KEY));
+  }
+
+  @Test
   public void aCacheWithNoDiskTierStillServesFromMemory() {
     TieredSynthesisCache cache = new TieredSynthesisCache(8, null);
     Pcm synthed = pcm(0.25f);

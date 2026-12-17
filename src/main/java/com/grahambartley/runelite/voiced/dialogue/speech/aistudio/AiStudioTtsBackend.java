@@ -52,6 +52,8 @@ public final class AiStudioTtsBackend implements SynthesisBackend {
 
   static final String PCM_MIME_TYPE = "AUDIO_L16";
 
+  private static final String FINISHED_CLEANLY = "STOP";
+
   private static final Duration KEEP_ALIVE = Duration.ofMinutes(5);
 
   private final OkHttpClient httpClient;
@@ -232,7 +234,6 @@ public final class AiStudioTtsBackend implements SynthesisBackend {
       return new CloudSpeechExecutor.PreparedSpeech(
           buildHttpRequest(endpoint, line.apiKey, body),
           buildHttpRequest(streamingEndpoint, line.apiKey, body),
-          line.speedRatio,
           line.input.length(),
           request.prefetch());
     }
@@ -254,6 +255,7 @@ public final class AiStudioTtsBackend implements SynthesisBackend {
       return new CloudSpeechExecutor.DecodedSpeech(
           model.decodeResponse(audio),
           audio.length,
+          finishedCleanly(extractFinishReason(document)),
           () ->
               support.recordSpeechSpend(
                   prepared.inputLen, prepared.prefetch, usage.audioTokens, usage.promptTokens));
@@ -307,7 +309,7 @@ public final class AiStudioTtsBackend implements SynthesisBackend {
 
     @Override
     public boolean finishedCleanly() {
-      return "STOP".equals(finishReason);
+      return AiStudioTtsBackend.finishedCleanly(finishReason);
     }
 
     @Override
@@ -412,6 +414,10 @@ public final class AiStudioTtsBackend implements SynthesisBackend {
       log.debug("[TTS cloud] AI Studio response parse error: {}", e.getMessage());
       return chunks;
     }
+  }
+
+  private static boolean finishedCleanly(String finishReason) {
+    return FINISHED_CLEANLY.equals(finishReason);
   }
 
   private static String extractFinishReason(JsonObject response) {

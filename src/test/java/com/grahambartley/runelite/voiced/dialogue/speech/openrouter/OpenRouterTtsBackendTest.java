@@ -547,13 +547,13 @@ public class OpenRouterTtsBackendTest {
   }
 
   @Test
-  public void streamingPlaysATruncatedLineOnceButDoesNotCacheOrRetryIt() {
+  public void streamingPlaysATruncatedLineOnceButMarksItUncacheableAndDoesNotRetryIt() {
     enqueuePcm(server, truncatedAudio());
 
     List<float[]> fed = new ArrayList<>();
     Pcm result = backend(keyedConfig()).synthesizeStreaming(req(), (chunk, rate) -> fed.add(chunk));
 
-    assertNull("a truncated streamed line is not returned for caching", result);
+    assertFalse("a truncated streamed line is marked so it is not cached", result.isCacheable());
     assertFalse("but it still played through the sink as it arrived", fed.isEmpty());
     assertEquals(
         "a streamed line is not retried once it has begun playing", 1, server.getRequestCount());
@@ -574,7 +574,7 @@ public class OpenRouterTtsBackendTest {
   }
 
   @Test
-  public void streamingTreatsAnOddLengthBodyAsIncompleteAndDoesNotCacheIt() {
+  public void streamingTreatsAnOddLengthBodyAsIncompleteAndMarksItUncacheable() {
     byte[] even = TestPcm.raw(completeAudio());
     byte[] odd = Arrays.copyOf(even, even.length + 1);
     server.enqueue(new MockResponse().setResponseCode(HTTP_OK).setBody(new Buffer().write(odd)));
@@ -583,7 +583,7 @@ public class OpenRouterTtsBackendTest {
     Pcm result = backend(keyedConfig()).synthesizeStreaming(req(), (chunk, rate) -> fed.add(chunk));
 
     assertFalse("the whole samples still played as they streamed", fed.isEmpty());
-    assertNull("a misaligned (odd-length) stream is not returned for caching", result);
+    assertFalse("a misaligned (odd-length) stream is marked uncacheable", result.isCacheable());
     assertEquals("no retry once it has begun playing", 1, server.getRequestCount());
   }
 
@@ -600,16 +600,17 @@ public class OpenRouterTtsBackendTest {
   }
 
   @Test
-  public void repeatedTruncatedAudioFailsRatherThanCachingAClippedLine() {
+  public void repeatedTruncatedAudioIsPlayedButMarkedUncacheable() {
     enqueuePcm(server, truncatedAudio());
     enqueuePcm(server, truncatedAudio());
 
     OpenRouterTtsBackend backend = noticedBackend(backend(keyedConfig()));
 
-    assertNull(
-        "a persistently truncated line is never voiced or cached", backend.synthesize(req()));
+    Pcm result = backend.synthesize(req());
+
+    assertFalse("a persistently truncated line plays but is never cached", result.isCacheable());
     assertEquals("it retries exactly once, never storms", 2, server.getRequestCount());
-    assertEquals("the persistent failure surfaces one notice", 1, notices);
+    assertEquals("a line that still plays surfaces no notice", 0, notices);
   }
 
   @Test

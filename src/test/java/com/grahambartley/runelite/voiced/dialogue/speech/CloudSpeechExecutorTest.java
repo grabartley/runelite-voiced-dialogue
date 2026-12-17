@@ -469,7 +469,7 @@ public class CloudSpeechExecutorTest {
               .post(RequestBody.create(CloudHttp.JSON_MEDIA_TYPE, "{}".getBytes()))
               .build();
       return new CloudSpeechExecutor.PreparedSpeech(
-          httpRequest, line.speedRatio, line.input.length(), request.prefetch());
+          httpRequest, line.input.length(), request.prefetch());
     }
 
     @Override

@@ -931,6 +931,30 @@ public class DialogueAudioServiceTest {
   }
 
   @Test
+  public void anUncacheableEchoLineStillPlaysAndIsAskedForAgainNextTime() {
+    List<String> synthed = new ArrayList<>();
+    SynthesisBackend doubtful =
+        new TestBackend() {
+          @Override
+          public Pcm synthesize(SynthesisRequest request) {
+            synthed.add(request.text());
+            return new Pcm(new float[] {0.1f, -0.1f}, 24_000).uncacheable();
+          }
+        };
+    FakeOutput output = new FakeOutput();
+    DeferredExecutor executor = new DeferredExecutor();
+    DialogueAudioService svc = service(provider(doubtful), output, executor, 8, 100);
+
+    svc.speak(req("Deep in the cave", NpcRace.HUMAN, NpcGender.MALE), true);
+    executor.runAll();
+    svc.speak(req("Deep in the cave", NpcRace.HUMAN, NpcGender.MALE), true);
+    executor.runAll();
+
+    assertEquals("the echo line is never silence", 2, output.streamCalls);
+    assertEquals("and it was not cached, so the repeat asks again", 2, synthed.size());
+  }
+
+  @Test
   public void echoIsRenderOnlyAndTheCacheStaysDry() {
     FakeBackend backend = new FakeBackend(EnumSet.of(Emotion.NEUTRAL));
     FakeOutput output = new FakeOutput();
