@@ -4,10 +4,10 @@
     "schema": "npcs[id] = { race, gender, ethnicity?, lifeStage? }; symbols[id] = cache symbol, only for ids whose byId name another id shares",
     "source": "oldschool.runescape.wiki Infobox NPC (race/gender/leagueRegion/location) and Infobox Monster (race from page categories), cross-referenced by name against a full id dump for variant ids, gender corrected from RuneLite NpcID cache symbols, + curated tools/overrides.json; profiles from tools/profiles.json.",
     "npc_pages": 6009,
-    "count": 14204,
+    "count": 14249,
     "name_matched_ids": 707,
-    "overrides_applied": 1946,
-    "symbols": 4535,
+    "overrides_applied": 1991,
+    "symbols": 4575,
     "race_counts": {
       "Aranei": 24,
       "Arceuus": 66,
@@ -19,29 +19,29 @@
       "Gnome": 261,
       "Goblin": 381,
       "Gorilla": 11,
-      "Human": 9899,
+      "Human": 9941,
       "Icyene": 11,
       "Monkey": 64,
       "Penguin": 24,
       "Tortugan": 65,
       "Troll": 473,
-      "Undead": 896,
+      "Undead": 899,
       "Wizard": 24
     },
     "gender_counts": {
-      "Female": 2182,
-      "Male": 12022
+      "Female": 2183,
+      "Male": 12066
     },
     "ethnicity_counts": {
       "asgarnia": 725,
       "easternlands": 2,
-      "fremennik": 663,
+      "fremennik": 683,
       "kandarin": 1129,
       "karamja": 160,
       "kharidian": 545,
-      "kourend": 822,
+      "kourend": 825,
       "menaphite": 132,
-      "misthalin": 1075,
+      "misthalin": 1093,
       "morytania": 1033,
       "tirannwn": 328,
       "varlamore": 1020,
@@ -49,9 +49,9 @@
       "wyrmscraig": 11
     },
     "life_stage_counts": {
-      "child": 60
+      "child": 61
     },
-    "profiles_bespoke": 6551
+    "profiles_bespoke": 6582
   },
   "profiles": {
     "_comment": "Authoritative, curated character voice profiles for the cloud (Gemini 3.8) TTS backend. A profile is a delivery template (name, accent, accentDetail, style, pace, pitch, voiceRegion). The backend renders it, plus the line's chat-head emotion, into one style string that reaches Google as speech_metadata.style ('Speaking <language>. <gender>. [<pitch>.] Audio profile: <name>, a character in a medieval fantasy world. Accent: ... <accentDetail> Style: ... Pace: ... <emotion>.', plus a speed direction when Speaking Pace is not 100); the text sent to the model is the spoken line alone. accent must be a strong, explicit accent phrase naming its pronunciation ('Strong London English accent, British English pronunciation'), since Gemini 3.8 falls back to a generic default accent on a soft one; a delivery quirk (slurred, whispered) belongs in style, never in accent. style and pace are descriptive delivery prose. Optional 'pitch' leads the profile, right after the spoken language and the speaker's gender ('Very high-pitched, squeaky, thin little voice, far above a normal adult voice'); native library voices ignore pitch described later in the style, so pitch leads. Optional 'accentDetail' sits next to an accent and gives it its medieval colour in prose ('A rough, harsh British English, the hard edge of the outlaws of the Wilderness.'). Optional 'voiceRegion' sits next to an accent that has native speakers in tools/voice-regions.json. No meta-instructions ('word for word') and no square- or angle-bracket tags. This file is the SOURCE: tools/generate_npc_voices.py embeds it verbatim into src/main/resources/npc-voices.json under the top-level 'profiles' key. Edit here, then regenerate. Repetition across layers (depth in pitch and style, an accentDetail restating its accent, the generic human style under a bespoke one) is deliberate emphasis tuned by ear; do not tidy it (see docs/npc-voice-tooling.md, 'Repetition is deliberate'). This is a BRITISH medieval fantasy world: every character defaults to a British accent unless lore or trope says otherwise. Resolution combines every matching layer: default -> byRace[race] -> byEthnicity[ethnicity] -> every byCategory whose keyword matches the display name -> the child category for a child the table marks with lifeStage but whose name carries no child keyword -> byId[npcId]. 'style' accumulates across the matching layers, except that a layer with 'replaceStyle': true drops the less specific styles before its own; 'name', 'accent', 'pace', and 'pitch' take the most specific layer that sets them, and 'voiceRegion' and 'accentDetail' always come from the layer that set the winning accent. 'default' must be complete (all four fields); every other layer is sparse, contributing only the fields it sets. byId entries are per-NPC bespoke overrides keyed by the live NPC id (NPCComposition#getId), carrying only what is unique about that character.",
@@ -33792,6 +33792,161 @@
         "name": "Sani",
         "style": "Patient smithing instructor, welcoming and instructive, explains the craft plainly and encouragingly to learners.",
         "age": 55
+      },
+      "16699": {
+        "name": "Guardian of Armadyl (messenger)",
+        "style": "A solemn, dutiful holy warrior delivering a sacred message; formal, earnest, devoted.",
+        "age": 35
+      },
+      "16773": {
+        "name": "Fremennik warrior",
+        "style": "A bold Rellekka warband leader; hearty and confident, eager to sail into battle and sure of victory.",
+        "age": 35
+      },
+      "16774": {
+        "name": "Fremennik warrior",
+        "style": "A bold Rellekka warband leader; hearty and confident, eager to sail into battle and sure of victory.",
+        "age": 35
+      },
+      "16775": {
+        "name": "Fremennik warrior",
+        "style": "A bold Rellekka warband leader; hearty and confident, eager to sail into battle and sure of victory.",
+        "age": 35
+      },
+      "16777": {
+        "name": "Olaf Hradson",
+        "style": "Boastful old seafarer; grand, blustering, theatrical tale-spinning that swells with self-importance.",
+        "age": 50
+      },
+      "16778": {
+        "name": "Volf Olafson",
+        "style": "Plain young islander; earnest, steady, even delivery.",
+        "age": 20
+      },
+      "16784": {
+        "name": "Brundt the Chieftain",
+        "style": "Booming, commanding chieftain's address; weighty and authoritative, every word landing like a gavel.",
+        "age": 55
+      },
+      "16785": {
+        "name": "Olaf Hradson",
+        "style": "Boastful old seafarer; grand, blustering, theatrical tale-spinning that swells with self-importance.",
+        "age": 50
+      },
+      "16786": {
+        "name": "Volf Olafson",
+        "style": "Plain young islander; earnest, steady, even delivery.",
+        "age": 20
+      },
+      "16884": {
+        "name": "SnelmLover500",
+        "style": "A smug snelm collector with no conscience; cheerful, boastful and careless about what he did for his prize.",
+        "age": 22
+      },
+      "16885": {
+        "name": "SnelmLover500",
+        "style": "A smug snelm collector with no conscience; cheerful, boastful and careless about what he did for his prize.",
+        "age": 22
+      },
+      "16886": {
+        "name": "Keith",
+        "style": "A laid-back, plain-spoken farmer; easy-going and unhurried, prizing peace and quiet.",
+        "age": 48
+      },
+      "16888": {
+        "name": "Dishop Dennis",
+        "style": "The zealous head of a forgotten cabbage church; solemn and grandiose, preaching with utter seriousness, quick to take offence at laughter and hushed when he plots against rival gods.",
+        "age": 55
+      },
+      "16895": {
+        "name": "Odd Old Man",
+        "style": "Eccentric, evasive and shifty old man; mutters and dodges questions, speaking as if prompted by something only he can hear.",
+        "age": 72
+      },
+      "16896": {
+        "name": "Odd Old Man",
+        "style": "Eccentric, evasive and shifty old man; mutters and dodges questions, speaking as if prompted by something only he can hear.",
+        "age": 72
+      },
+      "16897": {
+        "name": "Death (NPC)",
+        "style": "A courteous, weary, bureaucratic Grim Reaper; dryly formal, patient, and unbothered.",
+        "age": 60
+      },
+      "16898": {
+        "name": "Romeo",
+        "style": "A naive, lovestruck young romantic; gushing, dim-witted, and overdramatic, with his head in the clouds.",
+        "age": 22
+      },
+      "16899": {
+        "name": "Gielinor Guide",
+        "style": "A warm, encouraging instructor for brand-new adventurers; clear, patient, and didactic.",
+        "age": 50
+      },
+      "16900": {
+        "name": "Survival Expert",
+        "style": "A bellowing drill sergeant of an instructor; furious and scornful, snapping orders and belittling a hopeless recruit.",
+        "age": 38
+      },
+      "16902": {
+        "name": "King Roald",
+        "style": "A weary, self-important monarch; formal and a touch pompous, used to being obeyed.",
+        "age": 58
+      },
+      "16904": {
+        "name": "Archmage Sedridor",
+        "style": "Learned, grave head wizard; measured and authoritative with scholarly formality.",
+        "age": 68
+      },
+      "16905": {
+        "name": "Archmage Sedridor",
+        "style": "Learned, grave head wizard; measured and authoritative with scholarly formality.",
+        "age": 68
+      },
+      "16906": {
+        "name": "Wizard Traiborn",
+        "style": "A doddering, absent-minded old wizard; eccentric, rambling, and forgetful, forever wandering off-topic.",
+        "age": 75
+      },
+      "16907": {
+        "name": "Wizard Traiborn",
+        "style": "A doddering, absent-minded old wizard; eccentric, rambling, and forgetful, forever wandering off-topic.",
+        "age": 75
+      },
+      "16908": {
+        "name": "Tolna",
+        "style": "A frightened young boy; small and pleading at first, then strangely calm as he urges someone to take a leap of faith.",
+        "age": 9
+      },
+      "16915": {
+        "name": "Odd Old Man",
+        "style": "Eccentric, evasive and shifty old man; mutters and dodges questions, speaking as if prompted by something only he can hear.",
+        "age": 72
+      },
+      "16916": {
+        "name": "Odd Old Man",
+        "style": "Eccentric, evasive and shifty old man; mutters and dodges questions, speaking as if prompted by something only he can hear.",
+        "age": 72
+      },
+      "16921": {
+        "name": "Ghost",
+        "style": "The ghost of a former asylum worker; wary and haunted, speaking low as if the sickness might still spread, heavy with regret.",
+        "age": 50
+      },
+      "16943": {
+        "name": "Fremennik warrior",
+        "style": "A bold Rellekka warband leader; hearty and confident, eager to sail into battle and sure of victory.",
+        "age": 35
+      },
+      "16967": {
+        "name": "Volf Olafson",
+        "style": "Plain young islander; earnest, steady, even delivery.",
+        "age": 20
+      },
+      "16983": {
+        "name": "Volf Olafson",
+        "style": "Plain young islander; earnest, steady, even delivery.",
+        "age": 20
       }
     }
   },
@@ -34105,6 +34260,7 @@
     "1221": "SOTN_CLIVET",
     "1223": "ARENA_SPECTATOR",
     "1238": "EYEGLO_ANTIQUES_DEALER",
+    "1259": "RAG_ODD_OLD_MAN",
     "1270": "FENK_CREATURE_MODEL",
     "1271": "FENK_CREATURE_MODEL_2",
     "1287": "ULSQUIRE_SHAUNCY_AFFLICTED",
@@ -34587,6 +34743,9 @@
     "3209": "SPICE_MERCHANT",
     "3210": "FUR_MERCHANT",
     "3211": "SILK_MERCHANT",
+    "3217": "BAW_BEA",
+    "3218": "BAW_BEA_3OPS",
+    "3221": "BAW_BEA_CUTSCENE",
     "3235": "MACRO_BEEKEEPER",
     "3248": "GUILD_WIZARD",
     "3252": "THIEF1",
@@ -35096,6 +35255,8 @@
     "4480": "BURGH_VILLAGER_BLOOD_TITHE",
     "4486": "BURGH_VAMPIRE_JUVE_1_ATTACKABLE",
     "4487": "BURGH_VAMPIRE_JUVE_2_ATTACKABLE",
+    "4488": "OLAF",
+    "4489": "OLAF_VOLF",
     "4506": "DTTD_ZANIK_MARKED",
     "4508": "DTTD_ZANIK_FOLLOWER",
     "4509": "DTTD_ZANIK_FOLLOWER_HAM",
@@ -35219,6 +35380,7 @@
     "4979": "CHANTERGNOME",
     "4984": "DIMINTHEIS",
     "5005": "WIZARD_MIZGOG",
+    "5037": "ROMEO",
     "5048": "ROUTE_VELIAF_HURTZ",
     "5053": "ROUTE_IVAN_STROM",
     "5056": "ROUTE_VANSTROM_KLAUSE_SITTING",
@@ -35233,6 +35395,7 @@
     "5076": "FISHPLATFORM2",
     "5077": "FISHPLATFORM3",
     "5078": "FISHPLATFORM4",
+    "5081": "TRAIBORN",
     "5083": "SIR_PRYSIN",
     "5084": "SIR_PRYSIN_SILVERLIGHT",
     "5090": "QIP_DS_DARK_WIZARD_DENATH",
@@ -36101,6 +36264,7 @@
     "8587": "FARMING_GUILD_MASTER_2OP",
     "8589": "FARMING_GUILD_BANKER1",
     "8590": "FARMING_GUILD_BANKER2",
+    "8596": "KEBOS_FARMER_1",
     "8600": "FARMING_GUILD_GUARD_2",
     "8630": "VEOS_VISIBLE_TRAVEL",
     "8638": "TRAIL_BEGINNER_URI",
@@ -37530,6 +37694,7 @@
     "13424": "HUNTER_GUILD_FOX",
     "13426": "AFL_HUNTER_FOX_NORMAL_VIS",
     "13482": "DARK_SQUALL_COMBAT",
+    "13509": "WGS_MESSENGER",
     "13510": "WGS_IVY_SOPHISTA",
     "13511": "WGS_THAERISK_CEMPHIER",
     "13512": "WGS_THAERISK_CEMPHIER_FIGHT",
@@ -38248,6 +38413,7 @@
     "16696": "ARMACUS_SELLES",
     "16697": "EVA_CASHIEN",
     "16698": "TFA_IVY_SOPHISTA",
+    "16699": "TFA_MESSENGER",
     "16701": "TFA_ARMACUS_SELLES_ENDING",
     "16702": "TFA_IVY_SOPHISTA_ENDING",
     "16703": "TFA_EVA_CASHIEN_ENDING",
@@ -38277,6 +38443,14 @@
     "16762": "TFA_MIDRAID_SUPPLIES_NPC_INACTIVE",
     "16763": "POH_OCELLUS_PET",
     "16764": "POH_OCELLUS_PET_VARIANT_1",
+    "16773": "GRAVEYARD_WARBAND_BOARDING_NPC",
+    "16774": "GRAVEYARD_WARBAND_CUTSCENE_LEADER",
+    "16775": "GRAVEYARD_WARBAND_CUTSCENE_BACKGROUND",
+    "16777": "GRAVEYARD_FEAST_OLAF",
+    "16778": "GRAVEYARD_FEAST_VOLF",
+    "16784": "GRAVEYARD_BRUNDT_ECHO",
+    "16785": "GRAVEYARD_OLAF_ECHO",
+    "16786": "GRAVEYARD_VOLF_ECHO",
     "16805": "KW_BUTCHER_LAN_VIS",
     "16814": "IRONMAN_TUTOR_1_VIS",
     "16821": "CAPTAIN_HARLAN",
@@ -38330,7 +38504,28 @@
     "16870": "WOTW_SOLDIER_SHAYZIEN_2",
     "16871": "WOTW_SOLDIER_CHILD_2",
     "16872": "WOTW_SOLDIER_CUTSCENE_2",
-    "16873": "WOTW_MONK"
+    "16873": "WOTW_MONK",
+    "16884": "SNAILQUEST_SNELMLOVER",
+    "16885": "SNAILQUEST_SNELMLOVER_COMBAT",
+    "16886": "KEBOS_FARMER_1_VIS",
+    "16895": "RAG_ODD_OLD_MAN_VIS",
+    "16896": "RAG_ODD_OLD_MAN_NOSACK_VIS",
+    "16897": "RAG3_DEATH",
+    "16898": "RAG3_ROMEO",
+    "16899": "RAG3_NEWBIE_BASICS_INSTRUCTOR",
+    "16900": "RAG3_NEWBIE_SURVIVAL_INSTRUCTOR",
+    "16902": "RAG3_KING_ROALD",
+    "16904": "RAG3_HEAD_WIZARD",
+    "16905": "RAG3_HEAD_WIZARD_COMBAT",
+    "16906": "RAG3_TRAIBORN",
+    "16907": "RAG3_TRAIBORN_CAMDOZAAL",
+    "16908": "RAG3_TOLNA_CHILD",
+    "16915": "RAG3_ODD_OLD_MAN_CUTSCENE",
+    "16916": "RAG3_ODD_OLD_MAN_CUTSCENE_TRANCE",
+    "16921": "RAG3_HIDDEN_GHOST_VIS",
+    "16943": "GRAVEYARD_WARBAND_BOARDING_NPC_POST",
+    "16967": "GRAVEYARD_VOLF_CAPTAINS_FIGHT",
+    "16983": "OLAF_VOLF_2OP"
   },
   "npcs": {
     "0": {
@@ -100657,6 +100852,16 @@
       "gender": "Male",
       "ethnicity": "misthalin"
     },
+    "16488": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16489": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
     "16490": {
       "race": "Dog",
       "gender": "Female"
@@ -100957,6 +101162,10 @@
       "gender": "Female",
       "ethnicity": "asgarnia"
     },
+    "16699": {
+      "race": "Human",
+      "gender": "Male"
+    },
     "16700": {
       "race": "Human",
       "gender": "Male"
@@ -101095,6 +101304,51 @@
     "16764": {
       "race": "Human",
       "gender": "Male"
+    },
+    "16772": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16773": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16774": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16775": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16777": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16778": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16784": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16785": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16786": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
     },
     "16804": {
       "race": "Human",
@@ -101410,6 +101664,169 @@
       "race": "Human",
       "gender": "Male",
       "ethnicity": "kourend"
+    },
+    "16884": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16885": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16886": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "kourend"
+    },
+    "16887": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "kourend"
+    },
+    "16888": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "kourend"
+    },
+    "16894": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16895": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16896": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16897": {
+      "race": "Undead",
+      "gender": "Male"
+    },
+    "16898": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16899": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16900": {
+      "race": "Human",
+      "gender": "Female",
+      "ethnicity": "misthalin"
+    },
+    "16902": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16904": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16905": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16906": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16907": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16908": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin",
+      "lifeStage": "child"
+    },
+    "16915": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16916": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "misthalin"
+    },
+    "16920": {
+      "race": "Undead",
+      "gender": "Male"
+    },
+    "16921": {
+      "race": "Undead",
+      "gender": "Male"
+    },
+    "16942": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16943": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16967": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16976": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16977": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16978": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16979": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16980": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16981": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16982": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
+    },
+    "16983": {
+      "race": "Human",
+      "gender": "Male",
+      "ethnicity": "fremennik"
     },
     "17009": {
       "race": "Human",

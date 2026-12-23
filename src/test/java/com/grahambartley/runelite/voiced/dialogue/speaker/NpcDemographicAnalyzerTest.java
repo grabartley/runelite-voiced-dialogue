@@ -161,6 +161,53 @@ public class NpcDemographicAnalyzerTest {
   }
 
   @Test
+  public void theGraveyardCastSpeaksAsFremennikMen() {
+    assertCast("Human", "Male", "fremennik", 16772, 16775);
+    assertCast("Human", "Male", "fremennik", 16777, 16778);
+    assertCast("Human", "Male", "fremennik", 16784, 16786);
+    assertCast("Human", "Male", "fremennik", 16942, 16943);
+    assertCast("Human", "Male", "fremennik", 16967, 16967);
+    assertCast("Human", "Male", "fremennik", 16976, 16983);
+  }
+
+  @Test
+  public void theNewLeafCastSpeaksAsKourendMen() {
+    assertCast("Human", "Male", "kourend", 16886, 16888);
+  }
+
+  @Test
+  public void theRagAndBoneManCastResolvesToItsRaceGenderAndOrigin() {
+    assertCast("Human", "Male", "misthalin", 16894, 16896);
+    assertCast("Human", "Male", "misthalin", 16898, 16899);
+    assertCast("Human", "Female", "misthalin", 16900, 16900);
+    assertCast("Human", "Male", "misthalin", 16902, 16902);
+    assertCast("Human", "Male", "misthalin", 16904, 16908);
+    assertCast("Human", "Male", "misthalin", 16915, 16916);
+    for (int npcId : new int[] {16897, 16920, 16921}) {
+      assertAttributes(npcId, "Undead", "Male");
+      assertNull("no origin for id " + npcId, analyze(npcId, null).getEthnicity());
+    }
+  }
+
+  @Test
+  public void onlyTheBoyVersionOfTolnaIsAChild() {
+    assertTrue(analyze(16908, "Tolna").isChild());
+    assertFalse(analyze(1057, "Tolna").isChild());
+  }
+
+  @Test
+  public void snelmLover500AndChaseSpeakAsMisthalinMen() {
+    assertCast("Human", "Male", "misthalin", 16884, 16885);
+    assertCast("Human", "Male", "misthalin", 16487, 16489);
+  }
+
+  @Test
+  public void theArmadylMessengerSpeaksAsAManWithNoRegionalOrigin() {
+    assertAttributes(16699, "Human", "Male");
+    assertNull(analyze(16699, null).getEthnicity());
+  }
+
+  @Test
   public void blackEyeBethelSpeaksAsAWomanAmongThePirates() {
     assertAttributes(15025, "Human", "Female");
     assertEquals("asgarnia", analyze(15025, null).getEthnicity());
