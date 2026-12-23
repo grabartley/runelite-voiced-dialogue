@@ -248,12 +248,12 @@ public class NpcProfilesResourceTest {
 
   @Test
   public void questSpeakersCarryTheirOwnProfiles() {
-    assertProfile("Fremennik warrior", 35, 16773, 16774, 16775, 16943);
-    assertProfile("SnelmLover500", 22, 16884, 16885);
-    assertProfile("Dishop Dennis", 55, 16888);
-    assertProfile("Ghost", 50, 16921);
-    assertProfile("Tolna", 9, 16908);
-    assertProfile("Tolna", 35, 1059);
+    assertProfile("Fremennik warrior", "warband leader", 35, 16773, 16774, 16775, 16943);
+    assertProfile("SnelmLover500", "snelm collector", 22, 16884, 16885);
+    assertProfile("Dishop Dennis", "cabbage church", 55, 16888);
+    assertProfile("Ghost", "former asylum worker", 50, 16921);
+    assertProfile("Tolna", "frightened young boy", 9, 16908);
+    assertProfile("Tolna", "ordinary working man", 35, 1059);
   }
 
   @Test
@@ -262,9 +262,10 @@ public class NpcProfilesResourceTest {
     assertTrue(profileOf(8503).style().contains("Patient, encouraging"));
   }
 
-  private void assertProfile(String name, int age, int... npcIds) {
+  private void assertProfile(String name, String style, int age, int... npcIds) {
     for (int npcId : npcIds) {
       assertEquals("name for id " + npcId, name, profileOf(npcId).name());
+      assertTrue("style for id " + npcId, profileOf(npcId).style().contains(style));
       assertEquals("age for id " + npcId, Integer.valueOf(age), profileOf(npcId).age());
     }
   }

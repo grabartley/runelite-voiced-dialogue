@@ -1,5 +1,8 @@
 package com.grahambartley.runelite.voiced.dialogue.speaker;
 
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.assertAttributes;
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.assertCast;
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.npc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -19,7 +22,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.runelite.api.NPC;
-import net.runelite.api.NPCComposition;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Before;
 import org.junit.Test;
@@ -636,20 +638,6 @@ public class NpcDemographicAnalyzerTest {
     return female ? "Female" : "Male";
   }
 
-  private void assertAttributes(int npcId, String expectedRace, String expectedGender) {
-    NpcAttributes attributes = analyze(npcId, null);
-    assertNotNull("expected a table entry for id " + npcId, attributes);
-    assertEquals("race for id " + npcId, expectedRace, attributes.getRace());
-    assertEquals("gender for id " + npcId, expectedGender, attributes.getGender());
-  }
-
-  private void assertCast(String race, String gender, String origin, int firstId, int lastId) {
-    for (int npcId = firstId; npcId <= lastId; npcId++) {
-      assertAttributes(npcId, race, gender);
-      assertEquals("origin for id " + npcId, origin, analyze(npcId, null).getEthnicity());
-    }
-  }
-
   @Test
   public void theProfileIdMatchesTheIdTheAttributesCarry() {
     int[][] cases = {{3105, 3105}, {999_000_001, 3105}, {999_000_001, 999_000_002}};
@@ -684,15 +672,5 @@ public class NpcDemographicAnalyzerTest {
 
   private NpcAttributes analyze(int activeId, int baseId, String npcName) {
     return analyzer.analyzeNPC(npc(activeId, baseId, npcName));
-  }
-
-  private static NPC npc(int activeId, int baseId, String npcName) {
-    NPCComposition composition = mock(NPCComposition.class);
-    when(composition.getId()).thenReturn(baseId);
-    when(composition.getName()).thenReturn(npcName);
-    NPC npc = mock(NPC.class);
-    when(npc.getId()).thenReturn(activeId);
-    when(npc.getComposition()).thenReturn(composition);
-    return npc;
   }
 }
