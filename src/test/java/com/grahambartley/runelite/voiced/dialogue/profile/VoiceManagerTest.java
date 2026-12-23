@@ -1,5 +1,6 @@
 package com.grahambartley.runelite.voiced.dialogue.profile;
 
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.npc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -21,7 +22,6 @@ import com.grahambartley.runelite.voiced.dialogue.speaker.wiki.NpcLearningServic
 import java.util.Collections;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
-import net.runelite.api.NPCComposition;
 import net.runelite.client.config.ConfigManager;
 import org.junit.Test;
 
@@ -146,7 +146,7 @@ public class VoiceManagerTest {
     when(learning.isEnabled()).thenReturn(true);
     when(learning.startsConversation("Talk-to")).thenReturn(true);
 
-    manager.offerToLearning("Talk-to", transformedNpc(999_000_001, DWARF_ID, "Dwarf"));
+    manager.offerToLearning("Talk-to", npc(999_000_001, DWARF_ID, "Dwarf"));
 
     verify(learning).considerLearning(DWARF_ID, "Dwarf");
   }
@@ -269,7 +269,7 @@ public class VoiceManagerTest {
   @Test
   public void aTransformedNpcIsEditedUnderTheIdItsDialogueResolvesTo() {
     VoiceManager manager = newManager(VoiceType.TYPE_A);
-    NPC dwarf = transformedNpc(999_000_001, DWARF_ID, "Dwarf");
+    NPC dwarf = npc(999_000_001, DWARF_ID, "Dwarf");
 
     assertEquals(DWARF_ID, manager.profileIdOf(dwarf));
     overrideStore.set(
@@ -337,25 +337,7 @@ public class VoiceManagerTest {
     assertFalse(manager.speaks(999_000_005));
   }
 
-  private static NPC transformedNpc(int activeId, int baseId, String name) {
-    NPCComposition composition = mock(NPCComposition.class);
-    when(composition.getId()).thenReturn(baseId);
-    when(composition.getName()).thenReturn(name);
-    NPC npc = mock(NPC.class);
-    when(npc.getId()).thenReturn(activeId);
-    when(npc.getName()).thenReturn(name);
-    when(npc.getComposition()).thenReturn(composition);
-    return npc;
-  }
-
   private static NPC worldNpc(int npcId, String name) {
-    NPCComposition composition = mock(NPCComposition.class);
-    when(composition.getId()).thenReturn(npcId);
-    when(composition.getName()).thenReturn(name);
-    NPC npc = mock(NPC.class);
-    when(npc.getId()).thenReturn(npcId);
-    when(npc.getName()).thenReturn(name);
-    when(npc.getComposition()).thenReturn(composition);
-    return npc;
+    return npc(npcId, npcId, name);
   }
 }

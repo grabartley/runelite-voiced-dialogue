@@ -1,5 +1,8 @@
 package com.grahambartley.runelite.voiced.dialogue.speaker;
 
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.assertAttributes;
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.assertCast;
+import static com.grahambartley.runelite.voiced.dialogue.speaker.NpcFixtures.npc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -19,7 +22,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.runelite.api.NPC;
-import net.runelite.api.NPCComposition;
 import net.runelite.api.gameval.NpcID;
 import org.junit.Before;
 import org.junit.Test;
@@ -158,6 +160,53 @@ public class NpcDemographicAnalyzerTest {
     assertCast("Human", "Male", "misthalin", 16833, 16837);
     assertCast("Human", "Female", "misthalin", 16838, 16840);
     assertCast("Human", "Male", "misthalin", 16841, 16843);
+  }
+
+  @Test
+  public void theGraveyardCastSpeaksAsFremennikMen() {
+    assertCast("Human", "Male", "fremennik", 16772, 16775);
+    assertCast("Human", "Male", "fremennik", 16777, 16778);
+    assertCast("Human", "Male", "fremennik", 16784, 16786);
+    assertCast("Human", "Male", "fremennik", 16942, 16943);
+    assertCast("Human", "Male", "fremennik", 16967, 16967);
+    assertCast("Human", "Male", "fremennik", 16976, 16983);
+  }
+
+  @Test
+  public void theNewLeafCastSpeaksAsKourendMen() {
+    assertCast("Human", "Male", "kourend", 16886, 16888);
+  }
+
+  @Test
+  public void theRagAndBoneManCastResolvesToItsRaceGenderAndOrigin() {
+    assertCast("Human", "Male", "misthalin", 16894, 16896);
+    assertCast("Human", "Male", "misthalin", 16898, 16899);
+    assertCast("Human", "Female", "misthalin", 16900, 16900);
+    assertCast("Human", "Male", "misthalin", 16902, 16902);
+    assertCast("Human", "Male", "misthalin", 16904, 16908);
+    assertCast("Human", "Male", "misthalin", 16915, 16916);
+    for (int npcId : new int[] {16897, 16920, 16921}) {
+      assertAttributes(npcId, "Undead", "Male");
+      assertNull("no origin for id " + npcId, analyze(npcId, null).getEthnicity());
+    }
+  }
+
+  @Test
+  public void onlyTheBoyVersionOfTolnaIsAChild() {
+    assertTrue(analyze(16908, "Tolna").isChild());
+    assertFalse(analyze(1057, "Tolna").isChild());
+  }
+
+  @Test
+  public void snelmLover500AndChaseSpeakAsMisthalinMen() {
+    assertCast("Human", "Male", "misthalin", 16884, 16885);
+    assertCast("Human", "Male", "misthalin", 16487, 16489);
+  }
+
+  @Test
+  public void theArmadylMessengerSpeaksAsAManWithNoRegionalOrigin() {
+    assertAttributes(16699, "Human", "Male");
+    assertNull(analyze(16699, null).getEthnicity());
   }
 
   @Test
@@ -589,20 +638,6 @@ public class NpcDemographicAnalyzerTest {
     return female ? "Female" : "Male";
   }
 
-  private void assertAttributes(int npcId, String expectedRace, String expectedGender) {
-    NpcAttributes attributes = analyze(npcId, null);
-    assertNotNull("expected a table entry for id " + npcId, attributes);
-    assertEquals("race for id " + npcId, expectedRace, attributes.getRace());
-    assertEquals("gender for id " + npcId, expectedGender, attributes.getGender());
-  }
-
-  private void assertCast(String race, String gender, String origin, int firstId, int lastId) {
-    for (int npcId = firstId; npcId <= lastId; npcId++) {
-      assertAttributes(npcId, race, gender);
-      assertEquals("origin for id " + npcId, origin, analyze(npcId, null).getEthnicity());
-    }
-  }
-
   @Test
   public void theProfileIdMatchesTheIdTheAttributesCarry() {
     int[][] cases = {{3105, 3105}, {999_000_001, 3105}, {999_000_001, 999_000_002}};
@@ -637,15 +672,5 @@ public class NpcDemographicAnalyzerTest {
 
   private NpcAttributes analyze(int activeId, int baseId, String npcName) {
     return analyzer.analyzeNPC(npc(activeId, baseId, npcName));
-  }
-
-  private static NPC npc(int activeId, int baseId, String npcName) {
-    NPCComposition composition = mock(NPCComposition.class);
-    when(composition.getId()).thenReturn(baseId);
-    when(composition.getName()).thenReturn(npcName);
-    NPC npc = mock(NPC.class);
-    when(npc.getId()).thenReturn(activeId);
-    when(npc.getComposition()).thenReturn(composition);
-    return npc;
   }
 }

@@ -221,6 +221,60 @@ public class NpcProfilesResourceTest {
   }
 
   @Test
+  public void returningQuestCharactersKeepTheirProfileOnEveryId() {
+    int[][] sharedProfiles = {
+      {4489, 16778, 16786, 16967, 16983},
+      {4488, 16777, 16785},
+      {8048, 16784},
+      {8596, 16886},
+      {1259, 16895, 16896, 16915, 16916},
+      {9855, 16897},
+      {5037, 16898},
+      {3308, 16899},
+      {1399, 16902},
+      {11432, 16904, 16905},
+      {5081, 16906, 16907},
+      {13509, 16699}
+    };
+    for (int[] ids : sharedProfiles) {
+      CharacterProfile known = profileOf(ids[0]);
+      for (int npcId : ids) {
+        assertEquals("name for id " + npcId, known.name(), profileOf(npcId).name());
+        assertEquals("style for id " + npcId, known.style(), profileOf(npcId).style());
+        assertEquals("age for id " + npcId, known.age(), profileOf(npcId).age());
+      }
+    }
+  }
+
+  @Test
+  public void questSpeakersCarryTheirOwnProfiles() {
+    assertProfile("Fremennik warrior", "warband leader", 35, 16773, 16774, 16775, 16943);
+    assertProfile("SnelmLover500", "snelm collector", 22, 16884, 16885);
+    assertProfile("Dishop Dennis", "cabbage church", 55, 16888);
+    assertProfile("Ghost", "former asylum worker", 50, 16921);
+    assertProfile("Tolna", "frightened young boy", 9, 16908);
+    assertProfile("Tolna", "ordinary working man", 35, 1059);
+  }
+
+  @Test
+  public void theSurvivalExpertShoutsOnlyInTheQuest() {
+    assertTrue(profileOf(16900).style().contains("bellowing drill sergeant"));
+    assertTrue(profileOf(8503).style().contains("Patient, encouraging"));
+  }
+
+  private void assertProfile(String name, String style, int age, int... npcIds) {
+    for (int npcId : npcIds) {
+      assertEquals("name for id " + npcId, name, profileOf(npcId).name());
+      assertTrue("style for id " + npcId, profileOf(npcId).style().contains(style));
+      assertEquals("age for id " + npcId, Integer.valueOf(age), profileOf(npcId).age());
+    }
+  }
+
+  private CharacterProfile profileOf(int npcId) {
+    return resolve(npcId, null, "Human", null).profile();
+  }
+
+  @Test
   public void barrowsBrothersResolveGhostlyUndeadWithBespokeId() {
     NpcProfileTable.Resolution ahrim = resolve(1672, "Ahrim the Blighted", "Undead", "misthalin");
     assertTrue("Ahrim keeps his bespoke id layer", ahrim.source().contains("id:1672"));
