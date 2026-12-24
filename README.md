@@ -7,6 +7,10 @@
 <a href="https://ko-fi.com/grahambartley"><img src="https://img.shields.io/badge/Ko--fi-Support-009078?logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
 </p>
 
+<p align="center">
+<a href="https://www.youtube.com/watch?v=6mE-lokr354"><img src="https://img.youtube.com/vi/6mE-lokr354/maxresdefault.jpg" alt="Launch video: Hans with his mouth open in front of a map of Gielinor, next to the words NPCs can talk" width="800"></a>
+</p>
+
 Voiced Dialogue reads dialogue boxes out loud as you play, using AI voices from Google's Gemini text-to-speech.
 
 You bring your own API key and pay only for the audio you generate, about **$0.001 a line**. Lines you have already heard are saved on your computer and replay for free.
