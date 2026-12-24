@@ -109,23 +109,11 @@ guarantee.
 Checkstyle carries one rule and is not a general style gate. Growing it into one is a separate
 decision, and it should be resisted while Spotless and `googleJavaFormat` own formatting.
 
-### Related rules
+## Coding standards
 
-These apply to names, log messages, notices, and every markdown file in the repo:
+The [general](https://github.com/grabartley/grabartley-plugins/blob/main/plugins/dev-workflow/standards.md) and [RuneLite](https://github.com/grabartley/grabartley-plugins/blob/main/plugins/runelite-dev/standards.md) standards apply here.
 
-- **No transient language.** Write the final state, always. Banned framing: "as before",
-  "previously", "legacy", "new", "now supports", "backward-compatible", migration or rollout
-  narration, and anything describing how the code got here rather than what it is.
-- **No bare issue or PR references.** In markdown, link them (`[#123](url)`), never `#123`.
-
-## Class size
-
-**Hard limit: 700 lines per class**, main and test alike. A class approaching it holds more than
-one responsibility: extract a collaborator rather than trimming whitespace. Test classes reach it
-when fixtures are copy-pasted between methods; extract a shared fixture helper instead.
-
-Two test classes sit above the limit, `OpenRouterTtsBackendTest` and `DialogueAudioServiceTest`.
-They are the only two, and they are the exceptions rather than the precedent.
+Three test classes sit above the 700 line limit: `OpenRouterTtsBackendTest`, `AiStudioTtsBackendTest` and `DialogueAudioServiceTest`. They are exceptions, not the precedent.
 
 ## Package layout
 
