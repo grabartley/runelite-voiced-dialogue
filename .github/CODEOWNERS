@@ -1,0 +1,5 @@
+# CODEOWNERS for runelite-voiced-dialogue
+# All changes require review and approval from the listed owners.
+# See https://docs.github.com/en/repositories/managing-your-repositories-settings-and-features/customizing-your-repository/about-code-owners
+
+* @grabartley @vitoriavedanaa
